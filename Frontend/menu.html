@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menú Principal – Reproductoras</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+</head>
+
+<body>
+  <div class="header">
+    <img src="img/logolaperla.png" alt="Logo La Perla" />
+    <h1>PARTE DIARIO REPRODUCTORAS</h1>
+    <div class="datetime" id="datetime"></div>
+  </div>
+
+  <div class="menu-grid">
+    <a href="mortalidad.html" class="menu-card">
+      <i class="fas fa-skull"></i>
+      <h3>Mortalidad</h3>
+    </a>
+
+    <a href="alimentos.html" class="menu-card">
+      <i class="fas fa-drumstick-bite"></i>
+      <h3>Alimentos</h3>
+    </a>
+
+    <a href="huevos.html" class="menu-card">
+      <i class="fas fa-egg"></i>
+      <h3>Huevos</h3>
+    </a>
+
+    <a href="pesocorporales.html" class="menu-card">
+      <i class="fas fa-weight"></i>
+      <h3>Pesos Corporales</h3>
+    </a>
+
+    <a href="causas-mortalidad.html" class="menu-card">
+      <i class="fas fa-heartbeat"></i>
+      <h3>Causas de Mortalidad</h3>
+    </a>
+    <a href="Vacunas.html" class="menu-card">
+      <i class="fas fa-syringe"></i>
+      <h3>Vacunas</h3>
+    </a>
+    <a href="Observaciones.html" class="menu-card">
+      <i class="fas fa-clipboard-list"></i>
+      <h3>Observaciones</h3>
+    </a>
+
+    <a href="registro-capataz.html" class="menu-card" id="btn-capataz">
+      <i class="fas fa-hard-hat"></i>
+      <h3>Capataz</h3>
+    </a>
+
+    <a href="ParteDiario.html" class="menu-card" id="btn-parte">
+      <i class="fas fa-newspaper"></i>
+      <h3>Parte Diario</h3>
+    </a>
+
+    <a href="" class="menu-card" id="btn-nuevo">
+      <i class="fas fa-plus-circle"></i>
+      <h3>Nuevo</h3>
+    </a>
+
+    <a href="#" class="menu-card" id="btn-salir">
+      <i class="fas fa-sign-out-alt exit-icon"></i>
+      <h3>Salir</h3>
+    </a>
+  </div>
+
+  <script>
+    document.getElementById("btn-salir").addEventListener("click", () => {
+      sessionStorage.clear();
+      localStorage.clear();
+      window.location.href = "login.html";
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const logUsua = sessionStorage.getItem("log_usua");
+
+      // 🔐 Si no hay sesión, volver a login
+      if (!logUsua) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      const usuariosSinCapataz = ["U14GRA", "U07GRA"];
+      const btnCapataz = document.getElementById("btn-capataz");
+      if (usuariosSinCapataz.includes(logUsua) && btnCapataz) {
+        btnCapataz.style.display = "none";
+      }
+
+      const botones = document.querySelectorAll(".menu-card");
+      const btnNuevo = document.getElementById("btn-nuevo");
+
+      const procesoActivo = localStorage.getItem("procesoActivo");
+
+      // 🔁 ESTADO DEL MENÚ
+      if (procesoActivo === "true") {
+        // 🟢 PROCESO EN CURSO
+        botones.forEach(btn => btn.classList.remove("disabled"));
+        btnNuevo.classList.add("disabled"); // 🚫 Bloquear Nuevo
+      } else {
+        // 🔒 NO HAY PROCESO ACTIVO
+        botones.forEach(btn => {
+          if (btn !== btnNuevo) {
+            btn.classList.add("disabled");
+          }
+        });
+        btnNuevo.classList.remove("disabled"); // ✅ Permitir Nuevo
+      }
+
+      // ▶️ BOTÓN NUEVO
+      btnNuevo.addEventListener("click", (e) => {
+        e.preventDefault();
+
+        // 🚀 Iniciar proceso
+        localStorage.setItem("procesoActivo", "true");
+        localStorage.removeItem("procesoFinalizado");
+        localStorage.removeItem("contextoProduccion");
+        localStorage.removeItem("currentStep");
+
+        // 🔓 Habilitar todo MENOS Nuevo
+        botones.forEach(btn => btn.classList.remove("disabled"));
+        btnNuevo.classList.add("disabled");
+      });
+
+      // ⏰ Fecha y hora
+      function updateDateTime() {
+        const dt = new Date();
+        const dateStr = dt.toLocaleDateString("es-PE", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+        const timeStr = dt.toLocaleTimeString("es-PE");
+        document.getElementById("datetime").textContent =
+          `${dateStr} - ${timeStr} | ${logUsua}`;
+      }
+
+      updateDateTime();
+      setInterval(updateDateTime, 1000);
+    });
+  </script>
+
+</body>
+
+</html>
+
+<style>
+  .menu-card.disabled {
+    pointer-events: none;
+    opacity: 0.4;
+    filter: grayscale(100%);
+    cursor: not-allowed;
+  }
+
+  :root {
+    --bg: linear-gradient(135deg, #5a2bea, #ff7a33);
+    --card-bg: #ffffff;
+    --accent: #5a2bea;
+    --accent2: #ff7a33;
+    --text: #111827;
+    --radius: 18px;
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    --font: "Inter", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    padding: 24px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    width: 100%;
+  }
+
+  .header img {
+    width: clamp(80px, 15vw, 150px);
+    margin-bottom: 14px;
+    filter: drop-shadow(0 4px 15px rgba(0, 0, 0, 0.2));
+  }
+
+  .header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.3rem);
+    font-weight: 800;
+    color: #fff;
+    margin: 0 0 8px;
+    text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+  }
+
+  .header .datetime {
+    font-size: clamp(0.9rem, 2.5vw, 1rem);
+    color: #f0f0f0;
+    text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.2);
+  }
+
+  .menu-grid {
+    width: 100%;
+    max-width: 1100px;
+
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+
+    justify-items: center;
+    padding-bottom: 20px;
+  }
+
+  .menu-card {
+    width: 100%;
+    max-width: 190px;
+
+    background: var(--card-bg);
+    padding: 32px 22px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+
+    text-align: center;
+    text-decoration: none;
+    color: inherit;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    transition: all 0.35s ease;
+  }
+
+  .menu-card i {
+    font-size: clamp(36px, 6vw, 48px);
+    margin-bottom: 14px;
+    color: var(--accent);
+    transition: 0.3s ease;
+  }
+
+  .menu-card h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--text);
+    transition: 0.3s ease;
+  }
+
+  .menu-card:hover {
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25);
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+  }
+
+  .menu-card:hover i,
+  .menu-card:hover h3 {
+    color: #fff;
+  }
+
+  .exit-icon {
+    color: #e11d48 !important;
+  }
+
+  @media (max-width: 480px) {
+    body {
+      padding: 18px;
+    }
+
+    .menu-card {
+      padding: 24px 18px;
+      max-width: 100%;
+    }
+
+    .menu-grid {
+      gap: 20px;
+    }
+  }
+</style>

@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mortalidad – Reproductoras</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+</head>
+
+<body>
+  <header class="header-container">
+    <div class="header-content">
+      <h1> 🐓🐔MORTALIDAD POR HEMBRAS Y MACHOS</h1>
+      <div class="total-general-container">
+        TOTAL GENERAL:
+        <span id="totalGeneral">0</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="top-controls">
+    <div>
+      <label><i class="fas fa-warehouse"></i> Granja</label>
+      <select id="granja">
+        <option>Cargando granjas...</option>
+      </select>
+    </div>
+    <div>
+      <label><i class="fas fa-box"></i> Lote</label>
+      <select id="lote">
+        <option>Cargando lotes...</option>
+      </select>
+    </div>
+    <div>
+      <label><i class="fas fa-calendar-week"></i> Edad Semana</label>
+      <input type="number" id="edadSemana" readonly style="background: #f0f0f0" />
+    </div>
+    <div>
+      <label><i class="fas fa-dna"></i> Línea Genética</label>
+      <select id="linea">
+        <option>Cargando Lineas...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-calendar-alt"></i> Fecha</label>
+      <input type="date" id="fecha" />
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>🐔 HEMBRAS</h2>
+      <table>
+        <thead>
+          <tr>
+            <th></i></th>
+            <th>Saldo Inicial</th>
+            <th> Muertas</th>
+            <th>Eliminadas</th>
+            <th>Ventas</th>
+            <th>TRS(I)</th>
+            <th>TRS(S)</th>
+            <th>Saldo Actual</th>
+          </tr>
+        </thead>
+        <tbody id="hembraRows"></tbody>
+        <tfoot>
+          <tr>
+            <td>TOTAL</td>
+            <td id="tH_SI">0</td>
+            <td id="tH_MU">0</td>
+            <td id="tH_EL">0</td>
+            <td id="tH_VE">0</td>
+            <td id="tH_I">0</td>
+            <td id="tH_S">0</td>
+            <td id="tH_SA">0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>🐓 MACHOS</h2>
+      <table>
+        <thead>
+          <tr>
+            <th></i></th>
+            <th>Saldo Inicial</th>
+            <th></i> Muertas</th>
+            <th>Eliminadas</th>
+            <th></i> Ventas</th>
+            <th>TRS(I)</th>
+            <th>TRS(S)</th>
+            <th>Saldo Actual</th>
+          </tr>
+        </thead>
+        <tbody id="machoRows"></tbody>
+        <tfoot>
+          <tr>
+            <td>TOTAL</td>
+            <td id="tM_SI">0</td>
+            <td id="tM_MU">0</td>
+            <td id="tM_EL">0</td>
+            <td id="tM_VE">0</td>
+            <td id="tM_I">0</td>
+            <td id="tM_S">0</td>
+            <td id="tM_SA">0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="actions-select">
+    <!-- NUEVOS COMBOS -->
+    <div class="combo-selects">
+      <div class="select-wrapper">
+        <label for="capataz">NOMBRE DEL CAPATAZ</label>
+        <select id="capataz">
+          <option value="">Seleccione Capataz</option>
+        </select>
+      </div>
+
+      <div class="select-wrapper">
+        <label for="supervisor">NOMBRE DEL SUPERVISOR</label>
+        <select id="supervisor">
+          <option value="">Seleccione Supervisor</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="actions">
+    <button class="btn save disabled" id="btnSiguiente" onclick="irASiguiente('alimentos.html', 2)">
+      <i class="fas fa-arrow-right"></i>
+    </button>
+    <button class="btn save" onclick="guardarYActivarSiguiente()">
+      <i class="fa-solid fa-floppy-disk"></i>
+    </button>
+    <button class="btn cancel" id="btnCancelar">
+      <i class="fa-solid fa-rotate-right"></i>
+    </button>
+    <!-- Barra de progreso -->
+    <div class="progress-bar">
+      <span class="step" id="step-1">1</span>
+      <span class="step" id="step-2">2</span>
+      <span class="step" id="step-3">3</span>
+      <span class="step" id="step-4">4</span>
+      <span class="step" id="step-5">5</span>
+      <span class="step" id="step-5">6</span>
+      <span class="step" id="step-5">7</span>
+    </div>
+  </div>
+
+  <p id="fechaHora"></p>
+
+
+
+
+  <script>
+
+    function limpiarFormularioMortalidad() {
+      // Reset selects
+      document.getElementById("granja").selectedIndex = 0;
+      document.getElementById("lote").innerHTML = "<option>Seleccionar lote</option>";
+      document.getElementById("linea").innerHTML = "<option>Seleccionar línea</option>";
+      document.getElementById("capataz").selectedIndex = 0;
+      document.getElementById("supervisor").selectedIndex = 0;
+
+      // Reset inputs
+      document.getElementById("fecha").value =
+        new Date().toISOString().slice(0, 10);
+      document.getElementById("edadSemana").value = "";
+
+      // Limpiar tablas
+      document.getElementById("hembraRows").innerHTML = "";
+      document.getElementById("machoRows").innerHTML = "";
+
+      // Limpiar totales
+      [
+        "tH_SI", "tH_MU", "tH_EL", "tH_VE", "tH_I", "tH_S", "tH_SA",
+        "tM_SI", "tM_MU", "tM_EL", "tM_VE", "tM_I", "tM_S", "tM_SA",
+        "totalGeneral"
+      ].forEach(id => document.getElementById(id).innerText = "0");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const procesoFinalizado = localStorage.getItem("procesoFinalizado");
+      const procesoActivo = localStorage.getItem("procesoActivo");
+
+      // 🔒 Si no hay proceso activo, arrancar limpio
+      if (procesoFinalizado === "true" && !procesoActivo) {
+        limpiarFormularioMortalidad();
+      }
+    });
+
+    let mortalidadGuardada = false;
+    /* =========================
+       UTILIDADES
+    ========================= */
+    function drawRows(containerId, galpones) {
+      let html = "";
+      galpones.forEach((g, i) => {
+        const saldoInicial = Number(g.hem_saldo ?? g.mac_saldo ?? 0);
+        html += `
+    <tr>
+      <td>${g.cod_galp}</td>
+      <td><input type="number" class="si" data-row="${containerId}-${i}"  value="${g.hem_saldo ?? 0}"></td>
+      <td><input type="number" class="mu" data-row="${containerId}-${i}" ></td>
+      <td><input type="number" class="el" data-row="${containerId}-${i}" ></td>
+      <td><input type="number" class="ve" data-row="${containerId}-${i}" ></td>
+      <td><input type="number" class="trsi" data-row="${containerId}-${i}" ></td>
+      <td><input type="number" class="trss" data-row="${containerId}-${i}" ></td>
+      <td><input type="number" class="sa" data-row="${containerId}-${i}" readonly></td>
+    </tr>`;
+      });
+      document.getElementById(containerId).innerHTML = html;
+    }
+    function inicializarSaldoActual(containerId) {
+      document.querySelectorAll(`#${containerId}Rows tr`).forEach(tr => {
+        const saldoInicial = Number(tr.querySelector(".si")?.value) || 0;
+        const saldoActualInput = tr.querySelector(".sa");
+        if (saldoActualInput) saldoActualInput.value = saldoInicial;
+      });
+    }
+
+    const val = (sel, row) =>
+      Number(document.querySelector(`${sel}[data-row="${row}"]`)?.value) || 0;
+
+    const setVal = (sel, row, v) => {
+      const el = document.querySelector(`${sel}[data-row="${row}"]`);
+      if (el) el.value = v;
+    };
+
+    const sumCol = (sel, cont) =>
+      [...document.querySelectorAll(`${sel}[data-row^="${cont}"]`)]
+        .reduce((a, e) => a + (Number(e.value) || 0), 0);
+
+    /* =========================
+       TOTALES
+    ========================= */
+    function calcularTotales() {
+      const map = [
+        ["tH_SI", ".si", "hembraRows"], ["tH_MU", ".mu", "hembraRows"],
+        ["tH_EL", ".el", "hembraRows"], ["tH_VE", ".ve", "hembraRows"],
+        ["tH_I", ".trsi", "hembraRows"], ["tH_S", ".trss", "hembraRows"],
+        ["tH_SA", ".sa", "hembraRows"],
+        ["tM_SI", ".si", "machoRows"], ["tM_MU", ".mu", "machoRows"],
+        ["tM_EL", ".el", "machoRows"], ["tM_VE", ".ve", "machoRows"],
+        ["tM_I", ".trsi", "machoRows"], ["tM_S", ".trss", "machoRows"],
+        ["tM_SA", ".sa", "machoRows"]
+      ];
+      map.forEach(([id, sel, cont]) =>
+        document.getElementById(id).innerText = sumCol(sel, cont)
+      );
+
+      totalGeneral.innerText =
+        sumCol(".sa", "hembraRows") + sumCol(".sa", "machoRows");
+    }
+
+    /* =========================
+       FECHA / HORA
+    ========================= */
+    function actualizarFechaHora() {
+      const f = new Date();
+      fechaHora.innerText =
+        `Ingreso: ${f.toLocaleDateString("es-PE")} | Hora: ${f.toLocaleTimeString("es-PE")}`;
+    }
+
+    /* =========================
+       PROGRESS BAR
+    ========================= */
+    function updateProgressBar(step) {
+      document.querySelectorAll(".step").forEach(el => {
+        el.classList.remove("active", "disabled");
+        const n = Number(el.textContent);
+        if (n < step) el.classList.add("disabled");
+        else if (n === step) el.classList.add("active");
+      });
+    }
+
+    function nextStep(url, step) {
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Forzar step 1 al entrar desde el menú
+      const step = 1;
+      localStorage.setItem("currentStep", step);
+      updateProgressBar(step);
+
+      // Resto de tu inicialización
+      await cargarGranjas();
+      await cargarCapataz();
+      await cargarSupervisor();
+      await cargarContextoProduccion();
+      cargarMortalidad();
+    });
+
+
+    /* =========================
+       LOCAL STORAGE
+    ========================= */
+    function guardarContextoProduccion() {
+      localStorage.setItem("contextoProduccion", JSON.stringify({
+        granja: granja.value,
+        lote: lote.value,
+        edadSemana: edadSemana.value,
+        linea: linea.value,
+        fecha: fecha.value,
+        capataz: capataz.value,
+        supervisor: supervisor.value
+      }));
+    }
+    /* =========================
+      CARGAR CONTEXTO DE PRODUCCION
+    ========================= */
+    async function cargarContextoProduccion() {
+      const raw = localStorage.getItem("contextoProduccion");
+      if (!raw) return;
+
+      const ctx = JSON.parse(raw);
+
+      fecha.value = ctx.fecha || "";
+      edadSemana.value = ctx.edadSemana || "";
+
+      await cargarGranjas();
+
+      if (ctx.granja) {
+        granja.value = ctx.granja;
+        await cargarLotes(ctx.granja);
+        await cargarGalpones(ctx.granja);
+      }
+
+      if (ctx.lote) {
+        lote.value = ctx.lote;
+        await cargarLineas(ctx.lote);
+        await CalcularEdad();
+      }
+
+      if (ctx.linea) linea.value = ctx.linea;
+
+      await cargarCapataz();
+      if (ctx.capataz) {
+        filtrarCapatazPorGranja();
+        capataz.value = ctx.capataz;
+      }
+
+      await cargarSupervisor();
+      if (ctx.supervisor) supervisor.value = ctx.supervisor;
+    }
+
+
+    function guardarMortalidad() {
+      const pack = tipo =>
+        [...document.querySelectorAll(`#${tipo}Rows tr`)]
+          .map(tr => [...tr.querySelectorAll("input")].map(i => i.value));
+
+      localStorage.setItem("mortalidadPaso1", JSON.stringify({
+        hembra: pack("hembra"),
+        macho: pack("macho"),
+        totalGeneral: totalGeneral.innerText,
+        fecha: fecha.value,
+        granja: granja.value,
+        lote: lote.value,
+        linea: linea.value,
+        capataz: capataz.value,
+        supervisor: supervisor.value
+      }));
+    }
+
+    function cargarMortalidad() {
+      const raw = localStorage.getItem("mortalidadPaso1");
+      if (!raw) return;
+      const d = JSON.parse(raw);
+
+      granja.value = d.granja || "";
+      lote.value = d.lote || "";
+      linea.value = d.linea || "";
+      fecha.value = d.fecha || "";
+      supervisor.value = d.supervisor || "";
+      capataz.value = d.capataz || "";
+
+      galponesYaCargados = false;
+      cargarGalpones(d.granja);
+
+      setTimeout(() => {
+        ["hembra", "macho"].forEach(t =>
+          document.querySelectorAll(`#${t}Rows tr`).forEach((tr, i) =>
+            tr.querySelectorAll("input").forEach((inp, j) =>
+              inp.value = d[t]?.[i]?.[j] ?? ""
+            )
+          )
+        );
+        calcularTotales();
+      }, 300);
+    }
+
+    /* =========================
+       BOTÓN GUARDAR + ACTIVAR
+    ========================= */
+    async function guardarYActivarSiguiente() {
+      guardarContextoProduccion();
+      guardarMortalidad();
+
+      const registros = obtenerRegistros();
+      if (!registros.length) {
+        alert("No hay registros para guardar");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/mortalidad", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ registros })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+          alert("❌ Error al guardar mortalidad");
+          console.error("Error backend:", data);
+          return;
+        }
+
+        mortalidadGuardada = true;
+
+        drawRows("hembraRows", []);
+        drawRows("machoRows", []);
+
+        document.querySelectorAll(
+          "#tH_SI, #tH_MU, #tH_EL, #tH_VE, #tH_I, #tH_S, #tH_SA," +
+          "#tM_SI, #tM_MU, #tM_EL, #tM_VE, #tM_I, #tM_S, #tM_SA"
+        ).forEach(el => el.innerText = "0");
+
+        totalGeneral.innerText = "0";
+
+        const btn = document.getElementById("btnSiguiente");
+        btn.classList.remove("disabled");
+        btn.classList.add("active");
+
+        alert("✅ Datos guardados correctamente");
+
+      } catch (err) {
+        console.error("❌ Error FETCH:", err);
+        alert("Error de conexión con el servidor");
+      }
+    }
+
+    function irASiguiente(url, step) {
+      if (!mortalidadGuardada) {
+        alert("Debe guardar la mortalidad antes de continuar ⚠️");
+        return;
+      }
+
+      guardarContextoProduccion();
+      nextStep(url, step);
+    }
+
+
+    /* =========================
+       OBTENER LOS REGISTROS
+    ========================= */
+    function obtenerRegistros() {
+      const log_usua = sessionStorage.getItem("log_usua");
+      if (!log_usua) {
+        alert("Sesión expirada. Vuelva a iniciar sesión.");
+        window.location.href = "/login";
+        return [];
+      }
+
+      const fec_tran = fecha.value;
+      const num_lote = lote.value;
+      const cod_gran = granja.value;
+      const mov_codcapatataz = capataz.value;
+      const mov_codsupervisor = supervisor.value;
+
+      const galponMap = {};
+
+      // Hembras
+      document.querySelectorAll("#hembraRows tr").forEach(tr => {
+        const cod_galp = tr.children[0].innerText;
+        galponMap[cod_galp] = {
+          fec_tran,
+          num_lote,
+          cod_gran,
+          cod_galp,
+          hem_muer: Number(tr.querySelector(".mu")?.value) || 0,
+          hem_elim: Number(tr.querySelector(".el")?.value) || 0,
+          hem_vtas: Number(tr.querySelector(".ve")?.value) || 0,
+          hem_trsi: Number(tr.querySelector(".trsi")?.value) || 0,
+          hem_trss: Number(tr.querySelector(".trss")?.value) || 0,
+          mac_muer: 0,
+          mac_elim: 0,
+          mac_vtas: 0,
+          mac_trsi: 0,
+          mac_trss: 0,
+          mov_codcapatataz,
+          mov_codsupervisor,
+          log_usua
+        };
+      });
+
+      // Machos
+      document.querySelectorAll("#machoRows tr").forEach(tr => {
+        const cod_galp = tr.children[0].innerText;
+        if (!galponMap[cod_galp]) {
+          // Si por algún motivo no hay hembras, crear registro
+          galponMap[cod_galp] = {
+            fec_tran,
+            num_lote,
+            cod_gran,
+            cod_galp,
+            hem_muer: 0,
+            hem_elim: 0,
+            hem_vtas: 0,
+            hem_trsi: 0,
+            hem_trss: 0,
+            mac_muer: Number(tr.querySelector(".mu")?.value) || 0,
+            mac_elim: Number(tr.querySelector(".el")?.value) || 0,
+            mac_vtas: Number(tr.querySelector(".ve")?.value) || 0,
+            mac_trsi: Number(tr.querySelector(".trsi")?.value) || 0,
+            mac_trss: Number(tr.querySelector(".trss")?.value) || 0,
+            mov_codcapatataz,
+            mov_codsupervisor,
+            log_usua
+          };
+        } else {
+          // Si ya existe por hembras, agregamos datos de machos
+          galponMap[cod_galp].mac_muer = Number(tr.querySelector(".mu")?.value) || 0;
+          galponMap[cod_galp].mac_elim = Number(tr.querySelector(".el")?.value) || 0;
+          galponMap[cod_galp].mac_vtas = Number(tr.querySelector(".ve")?.value) || 0;
+          galponMap[cod_galp].mac_trsi = Number(tr.querySelector(".trsi")?.value) || 0;
+          galponMap[cod_galp].mac_trss = Number(tr.querySelector(".trss")?.value) || 0;
+        }
+      });
+
+      return Object.values(galponMap);
+    }
+
+
+    /* =========================
+   BOTÓN DE CANCELAR
+========================= */
+    document.addEventListener("DOMContentLoaded", () => {
+      const btnCancelar = document.getElementById("btnCancelar");
+      btnCancelar.addEventListener("click", () => {
+        // Limpiar todos los selects
+        document.querySelectorAll("select").forEach(sel => sel.selectedIndex = 0);
+
+        // Limpiar inputs
+        document.querySelectorAll("input[type='number'], input[type='date']").forEach(inp => inp.value = "");
+
+        // Limpiar filas de tablas
+        document.getElementById("hembraRows").innerHTML = "";
+        document.getElementById("machoRows").innerHTML = "";
+
+        // Limpiar totales
+        const totalIds = [
+          "tH_SI", "tH_MU", "tH_EL", "tH_VE", "tH_I", "tH_S", "tH_SA",
+          "tM_SI", "tM_MU", "tM_EL", "tM_VE", "tM_I", "tM_S", "tM_SA",
+          "totalGeneral"
+        ];
+        totalIds.forEach(id => document.getElementById(id).innerText = "0");
+
+        // Opcional: limpiar localStorage
+        localStorage.removeItem("contextoProduccion");
+        localStorage.removeItem("mortalidadPaso1");
+
+        // Redirigir al menú
+        window.location.href = 'menu.html';
+      });
+    });
+    /* =========================
+       GALPONES (ASYNC)
+    ========================= */
+    let galponesYaCargados = false;
+    async function cargarGalpones(cod) {
+      if (!cod) return;
+      try {
+        const r = await fetch(`/api/galpon/galpon/${cod}`);
+        const d = await r.json();
+        drawRows("hembraRows", d.data || []);
+        drawRows("machoRows", d.data || []);
+        galponesYaCargados = true;
+        // Llamar a la función para inicializar saldo actual
+        inicializarSaldoActual("hembra");
+        inicializarSaldoActual("macho");
+        await cargarSaldo();
+      } catch (e) {
+        console.error("Error galpones", e);
+      }
+    }
+
+
+
+    /* =========================
+       ASYNC API
+    ========================= */
+    async function cargarGranjas() {
+      const r = await fetch("/api/granjas/granjas");
+      const d = await r.json();
+      granja.innerHTML = "<option value=''>Seleccionar granja</option>";
+      if (d.ok) d.data.forEach(g =>
+        granja.innerHTML += `<option value="${g.cod_gran}">${g.des_gran}</option>`
+      );
+    }
+
+    async function cargarLotes(cod) {
+      if (!cod) return;
+      const r = await fetch(`/api/lotes/lotes/${cod}`);
+      const d = await r.json();
+      lote.innerHTML = "<option value=''>Seleccionar lote</option>";
+      if (d.ok) d.data.forEach(l =>
+        lote.innerHTML += `<option value="${l.num_lote}">${l.num_lote}</option>`
+      );
+    }
+
+    async function cargarLineas(num) {
+      if (!num) return;
+      const r = await fetch(`/api/linea/linea/${num}`);
+      const d = await r.json();
+      linea.innerHTML = "<option value=''>Seleccionar línea</option>";
+      if (d.ok) d.data.forEach(l =>
+        linea.innerHTML += `<option value="${l.cod_line}">${l.des_line}</option>`
+      );
+    }
+
+    async function CalcularEdad() {
+      if (!lote.value) return;
+      const r = await fetch(`/api/edad/${lote.value}`);
+      const d = await r.json();
+      edadSemana.value = d.ok ? d.data[0]?.edad_sem || 0 : 0;
+    }
+
+    let capatazData = [];
+    async function cargarCapataz() {
+      const r = await fetch("/api/capataz/capataz");
+      const d = await r.json();
+      if (d.ok) {
+        capatazData = d.data;
+        filtrarCapatazPorGranja();
+      }
+    }
+
+    function filtrarCapatazPorGranja() {
+      capataz.innerHTML = "<option value=''>Seleccione Capataz</option>";
+      const txt = granja.options[granja.selectedIndex]?.text || "";
+      const ind = txt.startsWith("M") ? "L" : txt.startsWith("P") ? "R" : null;
+      if (!ind) return;
+      capatazData.filter(c => c.ind_granja === ind)
+        .forEach(c =>
+          capataz.innerHTML += `<option value="${c.cod_trab}">${c.nombre_completo}</option>`
+        );
+    }
+
+    async function cargarSupervisor() {
+      const r = await fetch("/api/supervisor/supervisor");
+      const d = await r.json();
+      supervisor.innerHTML = "<option value=''>Seleccionar Supervisor</option>";
+      if (d.ok) d.data.forEach(s =>
+        supervisor.innerHTML += `<option value="${s.log_usua}">${s.nombre_completo}</option>`
+      );
+    }
+
+    async function cargarSaldo() {
+      if (!granja.value || !lote.value || !fecha.value) return;
+
+      if (
+        !granja.value ||
+        !lote.value ||
+        lote.value === "Cargando lotes..." ||
+        !fecha.value
+      ) return;
+
+      const res = await fetch(
+        `/api/saldo/saldo?cod_gran=${granja.value}&num_lote=${lote.value}&fecha=${fecha.value}`
+      );
+
+      const json = await res.json();
+      if (!json.ok) return;
+
+      json.data.forEach(s => {
+        // HEMBRAS
+        document
+          .querySelectorAll("#hembraRows tr")
+          .forEach(tr => {
+            if (tr.children[0].innerText === s.cod_galp) {
+              tr.querySelector(".si").value = s.hem_saldo || 0;
+            }
+          });
+
+        // MACHOS
+        document
+          .querySelectorAll("#machoRows tr")
+          .forEach(tr => {
+            if (tr.children[0].innerText === s.cod_galp) {
+              tr.querySelector(".si").value = s.mac_saldo || 0;
+            }
+          });
+      });
+      inicializarSaldoActual("hembra");
+      inicializarSaldoActual("macho");
+      calcularTotales();
+    }
+
+
+    /* =========================
+   EVENTOS
+========================= */
+    document.addEventListener("input", e => {
+      if (!e.target.matches("input")) return;
+
+      const row = e.target.dataset.row; // declarar row primero
+
+      // Recalcular Saldo Actual solo si cambian Muertas, Eliminadas o Ventas
+      if (e.target.classList.contains("mu") || e.target.classList.contains("el") || e.target.classList.contains("ve")) {
+        setVal(".sa", row,
+          val(".si", row) -
+          (val(".mu", row) + val(".el", row) + val(".ve", row))
+        );
+      }
+
+      // ===== NUEVO =====
+      // Sumar TRS(S) en TRS(I) de la séptima fila (índice 6, porque empieza en 0)
+      ["hembra", "macho"].forEach(tipo => {
+        const trsSInputs = [...document.querySelectorAll(`#${tipo}Rows .trss`)];
+        if (trsSInputs.length >= 8) {
+          const sumaTRSS = trsSInputs.reduce((a, input) => a + (Number(input.value) || 0), 0);
+          const trsIInput = trsSInputs[0].closest("tr").querySelector(".trsi");
+          trsIInput.value = sumaTRSS;
+          trsIInput.style.backgroundColor = "#d3d3d3";
+        }
+      });
+
+      calcularTotales();
+    });
+
+
+    lote.addEventListener("change", e => {
+      cargarLineas(e.target.value);
+      CalcularEdad();
+    });
+
+    granja.addEventListener("change", e => {
+      cargarLotes(e.target.value);
+      filtrarCapatazPorGranja();
+      galponesYaCargados = false;
+      cargarGalpones(e.target.value);
+    });
+
+    /* =========================
+       INIT
+    ========================= */
+    document.addEventListener("DOMContentLoaded", async () => {
+      fecha.value = new Date().toISOString().slice(0, 10);
+      actualizarFechaHora();
+      setInterval(actualizarFechaHora, 1000);
+
+      const step = Number(localStorage.getItem("currentStep")) || 1;
+      updateProgressBar(step);
+
+      await cargarGranjas();
+      await cargarCapataz();
+      await cargarSupervisor();
+      await cargarContextoProduccion();
+      cargarMortalidad();
+      granja.addEventListener("change", cargarSaldo);
+      lote.addEventListener("change", cargarSaldo);
+      fecha.addEventListener("change", cargarSaldo);
+    });
+  </script>
+
+
+</body>
+
+</html>
+
+<style>
+  :root {
+    --bg: linear-gradient(135deg, #5a2bea, #ff7a33);
+    --card-bg: #ffffff;
+    --accent: #5a2bea;
+    --accent2: #ff7a33;
+    --text: #111827;
+    --muted: #6b7280;
+    --radius: 18px;
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    --font: "Inter", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  .header-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 10px;
+  }
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+    text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .total-general-container {
+    background: rgba(255, 255, 255, 0.2);
+    color: black;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 750;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  }
+
+  .total-general-container i {
+    font-size: 1.2rem;
+    color: #ffeb3b;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  #fechaHora {
+    color: #fff;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  /* CONTROLES SUPERIORES */
+  .top-controls {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 24px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 3px 3px 12px rgba(255, 255, 255, 0.25);
+  }
+
+  .top-controls div label {
+    font-size: 0.70rem;
+    width: 80%;
+    font-weight: 700;
+    color: #111;
+    display: block;
+    margin-bottom: 5px;
+    text-align: center;
+  }
+
+  .top-controls div input,
+  .top-controls div select {
+    width: 80%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    text-align: center;
+    transition: 0.25s;
+  }
+
+  .top-controls div input:focus,
+  .top-controls div select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 2px rgba(255, 122, 51, 0.25);
+  }
+
+  /* GRID DE TARJETAS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  /* TARJETAS */
+  .card {
+    padding: 20px;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18),
+      0 0 20px rgba(255, 255, 255, 0.25);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+
+  .card h2 {
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: black;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* TABLAS */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+    overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  th,
+  td {
+    padding: 10px;
+    text-align: center;
+    font-family: "Calibri", sans-serif;
+    font-size: 12px;
+  }
+
+  th {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1px;
+  }
+
+  tbody tr {
+    background: #ffffff;
+    transition: all 0.25s ease-in-out;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  td {
+    color: var(--text);
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  tfoot td {
+    font-weight: 700;
+    background: var(--accent);
+    color: white;
+  }
+
+  td input {
+    width: 100%;
+    max-width: 70px;
+    /* ancho suficiente para 5 dígitos */
+    padding: 6px 8px;
+    font-size: 0.70rem;
+    text-align: center;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    box-sizing: border-box;
+    /* importante para que padding no rompa la celda */
+    transition: all 0.25s;
+  }
+
+  td input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(90, 43, 234, 0.15);
+  }
+
+  /*quitar los spinners*/
+  td input[type=number]::-webkit-inner-spin-button,
+  td input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  td input[type=number]::-webkit-inner-spin-button,
+  td input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* BOTONES */
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+  }
+
+  .btn.save {
+    background: var(--accent);
+    color: white;
+    text-align: center;
+  }
+
+  .btn.save:hover {
+    background: var(--accent2);
+  }
+
+  .btn.cancel {
+    background: red;
+    color: white;
+  }
+
+  .btn.cancel:hover {
+    background: var(--accent2);
+  }
+
+  /* BARRA DE PROGRESO */
+  .progress-bar {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 8px 12px;
+    border-radius: 30px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    flex-wrap: wrap;
+  }
+
+  .step {
+    padding: 6px 12px;
+    background-color: #fff;
+    color: #333;
+    font-weight: 700;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    opacity: 0.7;
+  }
+
+  .step.active {
+    background-color: #ff7a33;
+    color: #fff;
+    opacity: 1;
+  }
+
+  .step:hover {
+    background-color: #ff7a33;
+    color: #fff;
+  }
+
+  .step.disabled {
+    background-color: #e5e7eb;
+    color: #ccc;
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* CONTENEDOR DE COMBOS */
+  .actions-select {
+    width: 100%;
+    max-width: 1200px;
+    padding: 15px 0;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .combo-selects {
+    display: flex;
+    width: 100%;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .select-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .actions-select .select-wrapper label {
+    font-weight: 600;
+    font-size: 0.70rem;
+    margin-bottom: 5px;
+    color: white;
+  }
+
+  .actions-select .select-wrapper select {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    width: 100%;
+    transition: 0.25s;
+  }
+
+  .actions-select .select-wrapper select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(255, 122, 51, 0.25);
+  }
+
+  /* MEDIA QUERIES PARA RESPONSIVE TOTAL */
+  @media (max-width: 1200px) {
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      padding: 15px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      padding: 10px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+
+    .top-controls {
+      grid-template-columns: 1fr;
+      padding: 10px;
+    }
+
+    td input {
+      max-width: 50px;
+      padding: 4px 6px;
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      bottom: 10px;
+      right: 10px;
+      padding: 6px 8px;
+      gap: 8px;
+    }
+
+    .step {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+  }
+
+  button i {
+    margin-right: 6px;
+  }
+
+  .btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>

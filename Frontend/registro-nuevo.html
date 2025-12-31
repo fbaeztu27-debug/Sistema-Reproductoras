@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Registro</title>
+    <style>
+      :root {
+        --bg: #f7f8ff;
+        --card: #ffffff;
+        --accent: #5a2bea;
+        --accent2: #ff7a33;
+        --muted: #6b7280;
+        --radius: 16px;
+        --shadow: 0 12px 40px rgba(45, 25, 120, 0.15);
+        --text: #111827;
+        --border: #d6d6e8;
+        --font: "Inter", system-ui, sans-serif;
+      }
+
+      body.registro {
+        margin: 0;
+        padding: 0;
+        font-family: var(--font);
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .reg-card {
+        width: 100%;
+        max-width: 950px;
+        background: rgba(255, 255, 255, 0.95);
+        padding: 40px 50px;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 40px;
+        align-items: start;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        backdrop-filter: blur(6px);
+        animation: fadeIn 0.7s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Columna izquierda */
+      .reg-card .sidebar {
+        text-align: center;
+      }
+
+      .reg-card .sidebar img {
+        width: 100%;
+        max-width: 200px;
+        margin-bottom: 15px;
+        filter: drop-shadow(0 6px 15px rgba(0, 0, 0, 0.15));
+      }
+
+      .reg-card .sidebar h1 {
+        font-size: 28px;
+        margin: 15px 0;
+        font-weight: 700;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .reg-card .sidebar p {
+        font-size: 15px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      /* Formulario */
+      .reg-card form {
+        display: grid;
+        gap: 20px;
+      }
+
+      .reg-card input,
+      .reg-card select,
+      .reg-card textarea {
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        font-size: 15px;
+        box-shadow: 0 2px 5px rgba(90, 43, 234, 0.05);
+        transition: 0.25s ease;
+      }
+
+      .reg-card input:focus,
+      .reg-card select:focus,
+      .reg-card textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(90, 43, 234, 0.2);
+      }
+
+      /* Inputs centrados para nombre, apellidos y correo */
+      .grid-2 .field input {
+        width: 80%;
+        max-width: 350px;
+        display: block;
+        margin: 0 auto 12px auto;
+      }
+
+      /* Inputs full width para password, celular, dirección y referencia */
+      .field input[type="password"],
+      .field input[type="text"]:not(.grid-2 .field input),
+      .field input[type="tel"],
+      .field textarea {
+        width: 100%;
+        display: block;
+        margin-bottom: 12px;
+      }
+
+      /* Grids select */
+      .grid-3 select {
+        width: 100%;
+      }
+
+      /* Grids */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+
+      /* Buttons */
+      .btn {
+        border-radius: 14px;
+        padding: 12px;
+        font-weight: 600;
+        font-size: 16px;
+        cursor: pointer;
+        transition: 0.25s ease;
+      }
+
+      .btn.primary {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        color: #fff;
+        border: none;
+        box-shadow: 0 4px 20px rgba(90, 43, 234, 0.25);
+      }
+
+      .btn.primary:hover {
+        filter: brightness(1.1);
+        transform: translateY(-1px);
+      }
+
+      .btn.cancel {
+        background: #f3f4f6;
+        color: #374151;
+        border: 1px solid #d1d5db;
+      }
+
+      .btn.cancel:hover {
+        background: #e5e7eb;
+        border-color: #cbd5e1;
+        transform: translateY(-1px);
+      }
+
+      /* Responsive */
+      @media (max-width: 900px) {
+        .reg-card {
+          grid-template-columns: 1fr;
+          text-align: center;
+        }
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .reg-card {
+          padding: 25px;
+        }
+        .logo-img {
+          max-width: 200px;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="registro">
+    <div class="reg-card">
+      <!-- Columna izquierda -->
+      <div class="sidebar">
+        <img src="img/logolaperla.png" alt="Logo La Perla" />
+        <h1>Crear Cuenta</h1>
+        <p>Completa tus datos para registrarte</p>
+      </div>
+
+      <!-- Columna derecha -->
+      <form action="#" method="post">
+        <div class="grid-2">
+          <div class="field">
+            <label>Nombre</label>
+            <input type="text" required />
+          </div>
+
+          <div class="field">
+            <label>Apellido Paterno</label>
+            <input type="text" required />
+          </div>
+
+          <div class="field">
+            <label>Apellido Materno</label>
+            <input type="text" required />
+          </div>
+
+          <div class="field">
+            <label>Correo</label>
+            <input type="email" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Contraseña</label>
+          <input type="password" required />
+        </div>
+
+        <div class="field">
+          <label>Número de Celular (8 dígitos)</label>
+          <input type="text" maxlength="8" pattern="[0-9]{8}" required />
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label>Departamento</label>
+            <select required>
+              <option value="">Seleccione</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Provincia</label>
+            <select required>
+              <option value="">Seleccione</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Distrito</label>
+            <select required>
+              <option value="">Seleccione</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Dirección</label>
+          <input type="text" required />
+        </div>
+
+        <div class="field">
+          <label>Referencia</label>
+          <textarea rows="2"></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn primary">Visualizar Reporte</button>
+          <a href="menu.html" class="btn cancel">Volver</a>
+        </div>
+      </form>
+    </div>
+  </body>
+</html>

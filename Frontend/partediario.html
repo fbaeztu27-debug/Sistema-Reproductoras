@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mortalidad y Huevos – Reproductoras</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+
+<body>
+  <header class="header-container">
+    <div class="header-content">
+      <h1>REGISTRO PARTE DIARIO</h1>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div>
+      <label><i class="fas fa-warehouse" style="margin-right: 4px"></i>Granja</label>
+      <select id="granja">
+        <option>Cargando...</option>
+      </select>
+    </div>
+    <div>
+      <label><i class="fas fa-box" style="margin-right: 4px"></i>Lote</label>
+      <select id="lote">
+        <option>Cargando...</option>
+      </select>
+    </div>
+    <div>
+      <label><i class="fas fa-dna" style="margin-right: 4px"></i> Línea
+        Genética</label>
+      <input type="text" id="linea" readonly style="background: #f0f0f0" />
+      <!--<select id="linea">
+                <option>Cargando...</option>
+            </select>-->
+    </div>
+    <div>
+      <label><i class="fas fa-calendar-week" style="margin-right: 4px"></i>Edad
+        Semana</label>
+      <input type="number" id="edadSemana" readonly style="background: #f0f0f0" />
+    </div>
+    <div>
+      <label><i class="fas fa-calendar-alt" style="margin-right: 4px"></i>Fecha</label>
+      <input type="date" id="fecha" />
+    </div>
+    <div>
+      <button class="btn save" id="btnBuscar" style="margin-top: 15px">
+        Buscar
+      </button>
+    </div>
+  </div>
+
+  <div class="tables-container">
+    <div class="table-wrapper">
+      <div class="card">
+        <h2>MORTALIDAD HEMBRAS 🐓 Y MACHOS 🐔</h2>
+        <table id="tablaMortalidad">
+          <thead>
+            <tr>
+              <th>Lote</th>
+              <th>Granja</th>
+              <th>Galpón</th>
+              <th>Hembras Muertas</th>
+              <th>Hembras Eliminadas</th>
+              <th>Hembras Ventas</th>
+              <th>Hembras Trs Ingreso</th>
+              <th>Hembras Trs Salida</th>
+              <th>Machos Muertos</th>
+              <th>Machos Eliminados</th>
+              <th>Machos Ventas</th>
+              <th>Machos Trs Ingreso</th>
+              <th>Machos Trs Salida</th>
+              <th>Alimento Hembra (kg)</th>
+              <th>Alimento Macho (kg)</th>
+              <th>Causa Muerte Hembra</th>
+              <th>Causa Muerte Macho</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tabla Huevos -->
+    <div class="table-wrapper">
+      <div class="card">
+        <h2>PRODUCCIÓN HUEVOS 🥚</h2>
+        <table id="tablaHuevos">
+          <thead>
+            <tr>
+              <th>Lote</th>
+              <th>Granja</th>
+              <th>Galpón</th>
+              <th>Huevos Incubables</th>
+              <th>Huevos Sucios</th>
+              <th>Huevos Chicos</th>
+              <th>Huevos Rotos</th>
+              <th>Huevos Deformados</th>
+              <th>Huevos Grandes</th>
+              <th>Huevos Medianos</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <a href="menu.html" class="btn cancel"><i class="fa-solid fa-arrow-left"></i></a>
+    <button class="btn edit" id="btnEditar">
+      <i class="fas fa-pen"></i>
+    </button>
+    <button class="btn cancel" id="btnCancelarEdicion">
+      <i class="fas fa-times"></i> Cancelar
+    </button>
+  </div>
+
+  <script>
+    // =============================
+    // UTILIDADES GENERALES
+    // =============================
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
+
+    async function fetchJSON(url, options = {}) {
+      const res = await fetch(url, options);
+      if (!res.ok) throw new Error(`Error HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function setLoading(tbody, cols, msg = "Cargando...") {
+      tbody.innerHTML = `<tr><td colspan='${cols}'>${msg}</td></tr>`;
+    }
+
+    function setEmpty(tbody, cols, msg = "No hay datos disponibles") {
+      tbody.innerHTML = `<tr><td colspan='${cols}'>${msg}</td></tr>`;
+    }
+
+    // =============================
+    // EDICIÓN DE TABLAS
+    // =============================
+    let originalTablesHTML = { mortalidad: "", huevos: "" };
+    let editMode = false;
+
+    function toggleEditTables(enable) {
+      const noEditCols = [0, 1, 2]; // lote, granja, galpón
+
+      ["tablaMortalidad", "tablaHuevos"].forEach((id) => {
+        document.querySelectorAll(`#${id} tbody tr`).forEach((row) => {
+          [...row.cells].forEach((td, i) => {
+            td.contentEditable = enable && !noEditCols.includes(i);
+            td.classList.toggle("edit-cell", enable && !noEditCols.includes(i));
+          });
+        });
+      });
+    }
+
+
+    $("#btnEditar").addEventListener("click", () => {
+      editMode = !editMode;
+      toggleEditTables(editMode);
+      $("#btnEditar").textContent = editMode ? "Guardar Cambios" : "Editar";
+
+      if (!editMode) {
+        // Aquí enviarías al backend
+        guardarCambios();
+      }
+    });
+
+    $("#btnCancelarEdicion").addEventListener("click", () => {
+      if (!editMode) return;
+
+      $("#tablaMortalidad tbody").innerHTML = originalTablesHTML.mortalidad;
+      $("#tablaHuevos tbody").innerHTML = originalTablesHTML.huevos;
+
+      toggleEditTables(false);
+      editMode = false;
+      $("#btnEditar").textContent = "Editar";
+    });
+
+    // =============================
+    // SELECTORES (GRANJA / LOTE / LINEA)
+    // =============================
+    async function cargarGranjas() {
+      const select = $("#granja");
+      select.innerHTML = "<option value=''>Seleccionar granja</option>";
+
+      try {
+        const { ok, data } = await fetchJSON("/api/granjas/granjas");
+        if (!ok || !data.length) throw new Error();
+
+        data.forEach((g) => {
+          select.insertAdjacentHTML(
+            "beforeend",
+            `<option value='${g.cod_gran}'>${g.des_gran}</option>`
+          );
+        });
+      } catch {
+        select.innerHTML = "<option>Error cargando granjas</option>";
+      }
+    }
+
+    async function cargarLotes(cod_gran) {
+      const select = $("#lote");
+      select.innerHTML = "<option value=''>Seleccionar lote</option>";
+      if (!cod_gran) return;
+
+      try {
+        const { ok, data } = await fetchJSON(`/api/lotes/lotes/${cod_gran}`);
+        if (!ok || !data.length) throw new Error();
+
+        select.innerHTML = "<option value=''>Seleccionar lote</option>";
+
+        data.forEach((l) => {
+          select.insertAdjacentHTML(
+            "beforeend",
+            `<option value='${l.num_lote}'>${l.num_lote}</option>`
+          );
+        });
+
+        // ✅ AUTOSELECCIONAR PRIMER LOTE
+        select.selectedIndex = 1;
+        select.dispatchEvent(new Event("change"));
+
+      } catch {
+        select.innerHTML = "<option>No hay lotes</option>";
+      }
+    }
+
+    async function cargarLineaGenetica(num_lote) {
+      const input = document.getElementById("linea");
+      input.value = "";
+
+      if (!num_lote) return;
+
+      try {
+        const { ok, data } = await fetchJSON(`/api/linea/linea/${num_lote}`);
+        input.value = ok && data.length ? data[0].des_line : "";
+      } catch (e) {
+        console.error("Error cargando línea genética", e);
+        input.value = "";
+      }
+    }
+
+    async function calcularEdad(num_lote) {
+      const input = document.getElementById("edadSemana");
+      input.value = "";
+
+      if (!num_lote) return;
+
+      try {
+        const { ok, data } = await fetchJSON(`/api/edad/${num_lote}`);
+        input.value = ok && data.length ? data[0].edad_sem : 0;
+      } catch (e) {
+        console.error("Error cargando edad", e);
+        input.value = 0;
+      }
+    }
+
+    // =============================
+    // TABLAS
+    // =============================
+    async function cargarMortalidad(cod_gran, num_lote, fecha) {
+      const tbody = $("#tablaMortalidad tbody");
+      setLoading(tbody, 20);
+
+      try {
+        const { ok, data } = await fetchJSON(
+          `/api/partediario/diariomortalidad?cod_gran=${cod_gran}&num_lote=${num_lote}&fecha=${fecha}`
+        );
+
+        if (!ok || !data.length) return setEmpty(tbody, 20);
+
+        tbody.innerHTML = data
+          .map(
+            (i) => `
+      <tr>
+        <td>${i.num_lote}</td><td>${i.cod_gran}</td><td>${i.cod_galp}</td>
+        <td>${i.hem_muer}</td><td>${i.hem_elim}</td><td>${i.hem_vtas}</td>
+        <td>${i.hem_trsi}</td><td>${i.hem_trss}</td>
+        <td>${i.mac_muer}</td><td>${i.mac_elim}</td><td>${i.mac_vtas}</td>
+        <td>${i.mac_trsi}</td><td>${i.mac_trss}</td>
+        <td>${i.hem_kgrs}</td><td>${i.mac_kgrs}</td>
+        <td>${i.hem_caus}</td><td>${i.mac_caus}</td>
+      </tr>`
+          )
+          .join("");
+      } catch {
+        setEmpty(tbody, 20, "Error cargando datos");
+      }
+    }
+
+    async function cargarHuevos(cod_gran, num_lote, fecha) {
+      const tbody = $("#tablaHuevos tbody");
+      setLoading(tbody, 12);
+
+      try {
+        const { ok, data } = await fetchJSON(
+          `/api/partehuevos/diariohuevos?cod_gran=${cod_gran}&num_lote=${num_lote}&fecha=${fecha}`
+        );
+
+        if (!ok || !data.length) return setEmpty(tbody, 12);
+
+        tbody.innerHTML = data
+          .map(
+            (i) => `
+      <tr>
+        <td>${i.num_lote}</td><td>${i.cod_gran}</td><td>${i.cod_galp}</td>
+        <td>${i.hue_incu}</td><td>${i.hue_suci}</td><td>${i.hue_chic}</td>
+        <td>${i.hue_roto}</td><td>${i.hue_defo}</td>
+        <td>${i.hue_gran}</td><td>${i.hue_medi}</td>
+      </tr>`
+          )
+          .join("");
+      } catch {
+        setEmpty(tbody, 12, "Error cargando datos");
+      }
+    }
+    // =============================
+    // GUARDAR CAMBIOS
+    // =============================
+    async function guardarCambios() {
+      const fecha = $("#fecha").value;
+
+      // ===== MORTALIDAD =====
+      for (const row of $("#tablaMortalidad tbody").rows) {
+
+        // ⛔ IGNORAR filas "Cargando..." o "Sin datos"
+        if (row.cells.length !== 17) continue;
+
+        const c = row.cells;
+
+        await fetchJSON("/api/partediario/diariomortalidad", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            num_lote: c[0].innerText.trim(),
+            cod_gran: c[1].innerText.trim(),
+            cod_galp: c[2].innerText.trim(),
+            fecha,
+
+            hem_muer: Number(c[3].innerText) || 0,
+            hem_elim: Number(c[4].innerText) || 0,
+            hem_vtas: Number(c[5].innerText) || 0,
+            hem_trsi: Number(c[6].innerText) || 0,
+            hem_trss: Number(c[7].innerText) || 0,
+
+            mac_muer: Number(c[8].innerText) || 0,
+            mac_elim: Number(c[9].innerText) || 0,
+            mac_vtas: Number(c[10].innerText) || 0,
+            mac_trsi: Number(c[11].innerText) || 0,
+            mac_trss: Number(c[12].innerText) || 0,
+
+            hem_kgrs: Number(c[13].innerText) || 0,
+            mac_kgrs: Number(c[14].innerText) || 0,
+            hem_caus: c[15].innerText.trim(),
+            mac_caus: c[16].innerText.trim(),
+          }),
+        });
+      }
+
+      // ===== HUEVOS =====
+      for (const row of $("#tablaHuevos tbody").rows) {
+
+        // ⛔ IGNORAR filas inválidas
+        if (row.cells.length !== 10) continue;
+
+        const c = row.cells;
+
+        await fetchJSON("/api/partehuevos/diariohuevos", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            num_lote: c[0].innerText.trim(),
+            cod_gran: c[1].innerText.trim(),
+            cod_galp: c[2].innerText.trim(),
+            fecha,
+
+            hue_incu: Number(c[3].innerText) || 0,
+            hue_suci: Number(c[4].innerText) || 0,
+            hue_chic: Number(c[5].innerText) || 0,
+            hue_roto: Number(c[6].innerText) || 0,
+            hue_defo: Number(c[7].innerText) || 0,
+            hue_gran: Number(c[8].innerText) || 0,
+            hue_medi: Number(c[9].innerText) || 0,
+          }),
+        });
+      }
+
+      alert("Cambios guardados correctamente ✅");
+    }
+
+
+
+    // =============================
+    // EVENTOS
+    // =============================
+    $("#granja").addEventListener("change", (e) =>
+      cargarLotes(e.target.value)
+    );
+    $("#lote").addEventListener("change", (e) => {
+      cargarLineaGenetica(e.target.value);
+      calcularEdad(e.target.value);
+    });
+
+    $("#btnBuscar").addEventListener("click", () => {
+      const cod_gran = $("#granja").value;
+      const num_lote = $("#lote").value;
+      const fecha = $("#fecha").value;
+
+      if (!cod_gran && !num_lote && !fecha) {
+        alert("Seleccione al menos un filtro");
+        return;
+      }
+
+      cargarMortalidad(cod_gran, num_lote, fecha);
+      cargarHuevos(cod_gran, num_lote, fecha);
+    });
+
+    // =============================
+    // INIT
+    // =============================
+    document.addEventListener("DOMContentLoaded", () => {
+      cargarGranjas();
+    });
+  </script>
+</body>
+
+</html>
+
+<style>
+  /* =====================================================
+   VARIABLES GLOBALES
+   ===================================================== */
+  :root {
+    --bg-gradient: linear-gradient(135deg, #5a2bea, #ff7a33);
+    --card-bg: rgba(255, 255, 255, 0.35);
+
+    --primary: #5a2bea;
+    --primary-dark: #4a22cc;
+    --secondary: #ff7a33;
+    --secondary-dark: #e86825;
+    --danger: #dc2626;
+
+    --text-main: #111827;
+    --text-muted: #6b7280;
+
+    --radius-lg: 18px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+
+    --shadow-soft: 0 12px 35px rgba(0, 0, 0, 0.18);
+    --shadow-btn: 0 10px 25px rgba(0, 0, 0, 0.18);
+
+    --font-main: "Inter", system-ui, sans-serif;
+  }
+
+  /* =====================================================
+   RESET
+   ===================================================== */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* =====================================================
+   BODY
+   ===================================================== */
+  body {
+    min-height: 100vh;
+    font-family: var(--font-main);
+    background: var(--bg-gradient);
+    color: var(--text-main);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding: 20px;
+  }
+
+  /* =====================================================
+   HEADER
+   ===================================================== */
+  .header-container {
+    width: 100%;
+    max-width: 1800px;
+    margin-bottom: 20px;
+  }
+
+  .header-content {
+    display: flex;
+    align-items: center;
+  }
+
+  header h1 {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 2px 4px 12px rgba(0, 0, 0, 0.35);
+    letter-spacing: 1px;
+  }
+
+  /* =====================================================
+   CONTROLES
+   ===================================================== */
+  .controls {
+    width: 100%;
+    max-width: 1500px;
+
+    padding: 22px;
+    margin-bottom: 30px;
+
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 18px;
+
+    border-radius: var(--radius-lg);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .controls label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #111;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .controls select,
+  .controls input {
+    width: 100%;
+    padding: 8px 12px;
+
+    border-radius: var(--radius-sm);
+    border: 1px solid #cbd5e1;
+
+    font-size: 0.75rem;
+    text-align: center;
+
+    background: #fff;
+    transition: 0.25s;
+  }
+
+  .controls input[readonly] {
+    background: #f3f4f6;
+    cursor: not-allowed;
+  }
+
+  .controls select:focus,
+  .controls input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(90, 43, 234, 0.18);
+  }
+
+  /* =====================================================
+   TABLAS - CONTENEDORES
+   ===================================================== */
+  .tables-container {
+    width: 100%;
+    max-width: 1500px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .card {
+    padding: 22px;
+    border-radius: var(--radius-lg);
+
+    background: var(--card-bg);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .card h2 {
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: #111;
+    text-align: left;
+  }
+
+  /* =====================================================
+   TABLAS
+   ===================================================== */
+  .table-wrapper {
+    max-height: 420px;
+    overflow-y: auto;
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.7rem;
+    background: #fff;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  th {
+    background: linear-gradient(135deg, var(--primary), #7c4dff);
+    color: #fff;
+    padding: 10px;
+    text-transform: uppercase;
+    font-weight: 800;
+    font-size: 0.65rem;
+    letter-spacing: 0.5px;
+  }
+
+  td {
+    padding: 9px;
+    text-align: center;
+    border-bottom: 1px solid #e5e7eb;
+    font-family: "Calibri", sans-serif;
+    font-size: 11px;
+  }
+
+  tbody tr {
+    transition: background 0.2s;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  tbody tr:hover {
+    background: #eef2ff;
+  }
+
+  /* =====================================================
+   EDICIÓN DE CELDAS
+   ===================================================== */
+  .edit-cell {
+    background: #fff7ed;
+    border: 1px dashed var(--secondary);
+    cursor: text;
+  }
+
+  /* =====================================================
+   BOTONES PROFESIONALES
+   ===================================================== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 11px 24px;
+    border-radius: var(--radius-md);
+
+    font-size: 0.85rem;
+    font-weight: 800;
+
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+
+    transition:
+      background 0.25s ease,
+      transform 0.15s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .btn i {
+    font-size: 0.9rem;
+  }
+
+  /* Hover general */
+  .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-btn);
+  }
+
+  .btn:active {
+    transform: translateY(0);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Buscar / Volver */
+  .btn.save,
+  .btn.cancel {
+    background: linear-gradient(135deg, var(--primary), #7c4dff);
+    color: #fff;
+  }
+
+  .btn.save:hover,
+  .btn.cancel:hover {
+    background: linear-gradient(135deg, var(--primary-dark), #6a3eff);
+  }
+
+  /* Editar */
+  .btn.edit {
+    background: linear-gradient(135deg, var(--secondary), #ff9f5a);
+    color: #fff;
+  }
+
+  .btn.edit:hover {
+    background: linear-gradient(135deg, var(--secondary-dark), #ff8b3d);
+  }
+
+  /* Cancelar edición */
+  #btnCancelarEdicion {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+    color: #fff;
+  }
+
+  #btnCancelarEdicion:hover {
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+  }
+
+  /* =====================================================
+   ACCIONES
+   ===================================================== */
+  .actions {
+    margin-top: 25px;
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    flex-wrap: wrap;
+  }
+
+  /* =====================================================
+   RESPONSIVE
+   ===================================================== */
+  @media (max-width: 900px) {
+    header h1 {
+      font-size: 1.7rem;
+    }
+
+    .controls {
+      width: 100%;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+    }
+  }
+</style>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REPORTES CAPATAZ</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body class="registro">
+  <div class="reg-card">
+    <!-- Columna izquierda -->
+    <div class="sidebar">
+      <img src="img/logolaperla.png" alt="Logo La Perla" />
+      <h1>LISTADO CAPATAZ</h1>
+      <p>Listado de capataces activos</p>
+    </div>
+
+    <!-- Columna derecha -->
+    <form action="#" method="post">
+
+      <div class="actions">
+        <table class="tabla-capataz">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Tipo Granja</th>
+              <th>Apellido Materno</th>
+              <th>Apellido Paterno</th>
+              <th>Nombre Completo</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tablaCapataz">
+            <!-- Filas dinámicas -->
+          </tbody>
+        </table>
+      </div>
+      <a href="menu.html" class="btn cancel"><i class="fa-solid fa-arrow-left"></i></a>
+    </form>
+  </div>
+
+
+  <script>
+    async function cargarCapataces() {
+      try {
+        const res = await fetch("/api/capataz/capataz");
+        const json = await res.json();
+
+        if (!json.ok) {
+          alert("Error al cargar capataces");
+          return;
+        }
+
+        const tbody = document.getElementById("tablaCapataz");
+        tbody.innerHTML = "";
+
+        json.data.forEach(row => {
+          const tr = document.createElement("tr");
+
+          tr.innerHTML = `
+        <td>${row.cod_trab}</td>
+        <td>${row.ind_granja}</td>
+        <td>${row.ape_mate}</td>
+        <td>${row.ape_pate}</td>
+        <td>${row.nom_trab}</td>
+        <td>
+          <label>
+            <input type="radio" name="estado_${row.cod_trab}" value="A" ${row.est_regi === 'A' ? 'checked' : ''} onchange="actualizarEstadoCapataz('${row.cod_trab}', 'A')">
+            Activo
+          </label>
+          <label>
+            <input type="radio" name="estado_${row.cod_trab}" value="I" ${row.est_regi === 'I' ? 'checked' : ''} onchange="actualizarEstadoCapataz('${row.cod_trab}', 'I')">
+            Inactivo
+          </label>
+        </td>
+      `;
+
+          tbody.appendChild(tr);
+        });
+
+      } catch (error) {
+        console.error("Error:", error);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", cargarCapataces);
+
+    async function actualizarEstadoCapataz(cod_trab, est_regi) {
+      try {
+        const res = await fetch("/api/capataz/estado", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cod_trab, est_regi })
+        });
+
+        const json = await res.json();
+
+        if (!json.ok) {
+          alert("Error al actualizar estado");
+        }
+
+      } catch (error) {
+        console.error("Error actualizando estado:", error);
+        alert("Error de conexión con el servidor");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", cargarCapataces);
+  </script>
+
+</body>
+
+</html>
+
+
+<style>
+  /* =========================
+   VARIABLES GLOBALES
+   ========================= */
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --primary: #5a2bea;
+    --secondary: #ff7a33;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --radius: 16px;
+    --shadow: 0 18px 45px rgba(20, 15, 60, 0.18);
+    --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body.registro {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font);
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* =========================
+   CARD PRINCIPAL
+   ========================= */
+  .reg-card {
+    width: 100%;
+    max-width: 1100px;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 45px 55px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 45px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    backdrop-filter: blur(6px);
+    animation: fadeIn 0.7s ease;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(25px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* =========================
+   SIDEBAR
+   ========================= */
+  .sidebar {
+    text-align: center;
+  }
+
+  .sidebar img {
+    width: 100%;
+    max-width: 210px;
+    margin-bottom: 20px;
+    filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.18));
+  }
+
+  .sidebar h1 {
+    font-size: 28px;
+    margin: 12px 0;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .sidebar p {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* =========================
+   FORM
+   ========================= */
+  .reg-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  /* =========================
+   TABLA CAPATAZ
+   ========================= */
+  .tabla-capataz {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    table-layout: fixed;
+    /* 👈 columnas fijas */
+  }
+
+  /* Header */
+  .tabla-capataz thead th {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 16px 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    border: none;
+    text-align: center;
+  }
+
+  /* Ajuste ancho columna Estado */
+  .tabla-capataz thead th:nth-child(6),
+  .tabla-capataz tbody td:nth-child(6) {
+    width: 200px;
+  }
+
+  /* Body */
+  .tabla-capataz tbody tr {
+    transition: background 0.25s ease, transform 0.15s ease;
+  }
+
+  .tabla-capataz tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  .tabla-capataz tbody tr:hover {
+    background: #eef2ff;
+    transform: scale(1.01);
+  }
+
+  /* Cells */
+  .tabla-capataz td {
+    padding: 14px 12px;
+    font-size: 11px;
+    color: var(--text);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Radios Estado */
+  .tabla-capataz td label {
+    margin: 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tabla-capataz input[type="radio"] {
+    accent-color: var(--primary);
+    margin-right: 4px;
+    cursor: pointer;
+  }
+
+  /* =========================
+   BOTÓN VOLVER – ESTILO PRO
+   ========================= */
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    /* derecha */
+    margin-top: 25px;
+  }
+
+  .btn.cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 36px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: #fff;
+    border: none;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+  }
+
+  .btn.cancel:hover {
+    filter: brightness(1.1);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  }
+
+  /* =========================
+   RESPONSIVE
+   ========================= */
+  @media (max-width: 950px) {
+    .reg-card {
+      grid-template-columns: 1fr;
+      padding: 35px;
+      text-align: center;
+    }
+
+    .tabla-capataz thead th:nth-child(6),
+    .tabla-capataz tbody td:nth-child(6) {
+      width: 100px;
+      /* ajuste móvil */
+    }
+  }
+
+  @media (max-width: 600px) {
+    .reg-card {
+      padding: 25px;
+    }
+
+    .tabla-capataz td,
+    .tabla-capataz th {
+      font-size: 13px;
+      padding: 10px 6px;
+    }
+
+    .tabla-capataz thead th:nth-child(6),
+    .tabla-capataz tbody td:nth-child(6) {
+      width: 100px;
+      /* móvil pequeño */
+    }
+  }
+</style>

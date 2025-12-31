@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huevos Hembras</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+
+<body>
+  <!-- TOTAL GENERAL -->
+  <header class="header-container">
+    <div class="header-content">
+      <h1>🐔 CONTROL DE HUEVOS</h1>
+    </div>
+  </header>
+
+  <!-- CONTROLES SUPERIORES -->
+  <div class="top-controls">
+    <div>
+      <label><i class="fas fa-warehouse"></i>Granja</label>
+      <select id="granja">
+        <option>Cargando granjas...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-box"></i> Lote</label>
+      <select id="lote">
+        <option>Cargando lotes...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-calendar-week"></i>Edad Semana</label>
+      <input type="number" id="edadSemana" readonly style="background: #f0f0f0" />
+    </div>
+
+    <div>
+      <label><i class="fas fa-dna"></i>Línea Genética</label>
+      <select id="linea">
+        <option>Cargando Lineas...</option>
+      </select>
+    </div>
+    <div>
+      <label><i class="fas fa-calendar-alt"></i>Fecha</label>
+      <input type="date" id="fecha" />
+    </div>
+  </div>
+
+  <!-- TABLA -->
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Galpón</th>
+          <th>Saldo actual</th>
+          <th>Incubables</th>
+          <th>Sucios</th>
+          <th>Chicos</th>
+          <th>Rotos</th>
+          <th>Deformes</th>
+          <th>Grande</th>
+          <th>Mediano</th>
+          <th>% Incubables</th>
+          <th>Total</th>
+          <th>% HxA</th>
+          <th>Peso</th>
+        </tr>
+      </thead>
+
+      <tbody id="eggRows"></tbody>
+
+      <tfoot>
+        <tr>
+          <td>TOTAL</td>
+          <td></td>
+          <!-- Saldo actual vacío -->
+          <td id="tInc">0</td>
+          <td id="tSuc">0</td>
+          <td id="tChi">0</td>
+          <td id="tRot">0</td>
+          <td id="tDef">0</td>
+          <td id="tYem">0</td>
+          <!--agregado-->
+          <td id="tmed">0</td>
+          <td id="tPorc">0%</td>
+          <td id="tTotal">0</td>
+          <!--agregado-->
+          <td id="tProd">0%</td>
+          <td id="tPeso">0</td>
+          <!--agregado-->
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="actions-select">
+    <!-- NUEVOS COMBOS -->
+    <div class="combo-selects">
+      <div class="select-wrapper">
+        <label for="capataz">NOMBRE DEL CAPATAZ</label>
+        <select id="capataz">
+          <option value="">Seleccione Capataz</option>
+        </select>
+      </div>
+
+      <div class="select-wrapper">
+        <label for="supervisor">NOMBRE DEL SUPERVISOR</label>
+        <select id="supervisor">
+          <option value="">Seleccione Supervisor</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTONES -->
+  <div class="actions">
+    <!--<button class="btn save" onclick="guardarContextoYNavegar('alimentos.html',2)">
+      <i class="fa-solid fa-arrow-left"></i>
+    </button>-->
+    <button class="btn save disabled" id="btnSiguiente" onclick="irASiguiente('pesocorporales.html',4)">
+      <i class="fas fa-arrow-right"></i>
+    </button>
+    <button class="btn save" onclick="guardarYActivarSiguiente()">
+      <i class="fa-solid fa-floppy-disk"></i>
+    </button>
+    <button class="btn cancel" onclick="window.location.href='menu.html'">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div class="progress-bar">
+      <span class="step" data-step="1" id="step-1">1</span>
+      <span class="step" data-step="2" id="step-2">2</span>
+      <span class="step" data-step="3" id="step-3">3</span>
+      <span class="step" data-step="4" id="step-4">4</span>
+      <span class="step" data-step="5" id="step-5">5</span>
+      <span class="step" data-step="4" id="step-6">6</span>
+      <span class="step" data-step="5" id="step-7">7</span>
+    </div>
+  </div>
+
+  <p id="fechaHora"></p>
+
+  <script>
+    let huevosGuardados = false;
+    /* =========================
+     UTILIDADES
+  ========================= */
+    function get(sel, row) {
+      const el = document.querySelector(`${sel}[data-row="${row}"]`);
+      return Number(el?.value) || 0;
+    }
+
+    function set(sel, row, val) {
+      const el = document.querySelector(`${sel}[data-row="${row}"]`);
+      if (el) el.value = val;
+    }
+
+    /* =========================
+     DIBUJAR FILAS
+  ========================= */
+    function drawRows(containerId, galpones) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      let html = "";
+
+      galpones.forEach((g, i) => {
+        const row = `${containerId}-${i}`;
+
+        html += `
+    <tr>
+      <td>${g.cod_galp}</td>
+
+      <td class="saldo-actual" data-row="${row}">0</td>
+
+      <td><input type="number" class="inc" data-row="${row}"></td>
+      <td><input type="number" class="suc" data-row="${row}"></td>
+      <td><input type="number" class="chi" data-row="${row}"></td>
+      <td><input type="number" class="rot" data-row="${row}"></td>
+      <td><input type="number" class="def" data-row="${row}"></td>
+      <td><input type="number" class="yem" data-row="${row}"></td>
+
+      <!-- MEDIANO -->
+      <td><input type="number" class="med" data-row="${row}" value="0"></td>
+
+      <!-- % INCUBABLES -->
+      <td>
+        <input type="text" class="porc" data-row="${row}" readonly style="background:#f0f0f0">
+      </td>
+
+      <!-- TOTAL -->
+      <td>
+        <input type="number" class="tot" data-row="${row}" readonly style="background:#f0f0f0">
+      </td>
+
+      <!-- % HxA -->
+      <td>
+        <input type="text" class="porchxa" data-row="${row}" readonly style="background:#f0f0f0">
+      </td>
+
+      <!-- PESO -->
+      <td><input type="number" class="pes" data-row="${row}"></td>
+    </tr>`;
+      });
+
+      container.innerHTML = html;
+
+      container.querySelectorAll("input[data-row]").forEach((i) => {
+        i.dispatchEvent(new Event("input"));
+      });
+    }
+
+    /* =========================
+     CÁLCULOS POR FILA
+  ========================= */
+    document.addEventListener("input", function (e) {
+      if (!e.target.matches("input[data-row]")) return;
+
+      const row = e.target.dataset.row;
+
+      const inc = get(".inc", row);
+      const suc = get(".suc", row);
+      const chi = get(".chi", row);
+      const rot = get(".rot", row);
+      const def = get(".def", row);
+      const yem = get(".yem", row);
+      const med = get(".med", row);
+
+      const total = inc + suc + chi + rot + def + yem + med;
+      const porc = total > 0 ? ((inc / total) * 100).toFixed(1) : 0;
+
+      set(".tot", row, total);
+      set(".porc", row, porc + "%");
+
+      const saldoEl = document.querySelector(
+        `.saldo-actual[data-row="${row}"]`
+      );
+      const saldo = Number(saldoEl?.textContent) || 0;
+
+      const hxA = saldo > 0 ? ((total / saldo) * 100).toFixed(1) : 0;
+      set(".porchxa", row, hxA + "%");
+
+      calcularTotales();
+    });
+
+    /* =========================
+     TOTALES GENERALES
+  ========================= */
+    function sum(sel) {
+      return [...document.querySelectorAll(sel)].reduce(
+        (acc, el) => acc + (Number(el.value) || 0),
+        0
+      );
+    }
+
+    function calcularTotales() {
+      document.getElementById("tInc").innerText = sum(".inc");
+      document.getElementById("tSuc").innerText = sum(".suc");
+      document.getElementById("tChi").innerText = sum(".chi");
+      document.getElementById("tRot").innerText = sum(".rot");
+      document.getElementById("tDef").innerText = sum(".def");
+      document.getElementById("tYem").innerText = sum(".yem");
+      document.getElementById("tmed").innerText = sum(".med");
+
+      const totalGeneral = sum(".tot");
+      document.getElementById("tTotal").innerText = totalGeneral;
+
+      const totalIncubables = sum(".inc");
+      const porc =
+        totalGeneral > 0
+          ? ((totalIncubables / totalGeneral) * 100).toFixed(1)
+          : 0;
+
+      document.getElementById("tPorc").innerText = porc + "%";
+    }
+
+    /* =========================
+     FECHA / HORA
+  ========================= */
+    function actualizarFechaHora() {
+      const f = new Date();
+      fechaHora.innerText = `Ingreso: ${f.toLocaleDateString(
+        "es-PE"
+      )} | Hora: ${f.toLocaleTimeString("es-PE")}`;
+    }
+
+    /* =========================
+     PROGRESS BAR
+  ========================= */
+    function updateProgressBar(step) {
+      document.querySelectorAll(".step").forEach(el => {
+        el.classList.remove("active", "disabled");
+        const n = Number(el.textContent);
+        if (n < step) el.classList.add("disabled");
+        else if (n === step) el.classList.add("active");
+      });
+    }
+
+    function nextStep(url, step) {
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Forzar step 1 al entrar desde el menú
+      const step = 3;
+      localStorage.setItem("currentStep", step);
+      updateProgressBar(step);
+
+      // Resto de tu inicialización
+      await cargarGranjas();
+      await cargarCapataz();
+      await cargarSupervisor();
+      await cargarContextoProduccion();
+    });
+
+    /* =========================
+     BLOQUEAR CONTEXTO
+  ========================= */
+    function bloquearContexto() {
+      ["granja", "lote", "linea", "capataz", "supervisor"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+      });
+    }
+    /* =========================
+GUARDAR CONTEXTO Y NAVEGAR
+========================= */
+    function guardarContextoYNavegar(url, step) {
+      guardarContextoProduccion();
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+    /* =========================
+ BOTÓN GUARDAR y SIGUIENTE
+========================= */
+    function guardarYActivarSiguiente() {
+      guardarContextoProduccion();
+      guardarHuevos();
+      huevosGuardados = true;
+
+      drawRows("eggRows", []);
+
+      document.querySelectorAll(
+        "#tInc, #tSuc, #tChi, #tRot, #tDef, #tYem," +
+        "#tmed, #tPorc, #tTotal, #tProd, #tPeso"
+      ).forEach(el => el.innerHTML = "0")
+
+      tTotal.innerHTML = "0"
+
+      const btn = document.getElementById("btnSiguiente");
+      btn.classList.remove("disabled");
+      btn.classList.add("active");
+
+      alert("Huevos guardados correctamente ✔");
+    }
+    function irASiguiente(url, step) {
+      if (!huevosGuardados) {
+        alert("Debe guardar los huevos antes de continuar ⚠️");
+        return;
+      }
+
+      guardarContextoYNavegar(url, step);
+    }
+    /* =========================
+     CONTEXTO PRODUCCIÓN
+  ========================= */
+    function guardarContextoProduccion() {
+      localStorage.setItem(
+        "contextoProduccion",
+        JSON.stringify({
+          granja: granja.value,
+          lote: lote.value,
+          edadSemana: edadSemana.value,
+          linea: linea.value,
+          fecha: fecha.value,
+          capataz: capataz.value,
+          supervisor: supervisor.value,
+        })
+      );
+    }
+
+    async function cargarContextoProduccion() {
+      const raw = localStorage.getItem("contextoProduccion");
+      if (!raw) return;
+
+      const ctx = JSON.parse(raw);
+
+      fecha.value = ctx.fecha || "";
+      edadSemana.value = ctx.edadSemana || "";
+
+      await cargarGranjas();
+      if (ctx.granja) {
+        granja.value = ctx.granja;
+        await cargarLotes(ctx.granja);
+        await cargarGalpones(ctx.granja);
+      }
+
+      if (ctx.lote) {
+        lote.value = ctx.lote;
+        await cargarLineas(ctx.lote);
+        await CalcularEdad();
+      }
+
+      if (ctx.linea) linea.value = ctx.linea;
+
+      await cargarCapataz();
+      if (ctx.capataz) {
+        filtrarCapatazPorGranja();
+        capataz.value = ctx.capataz;
+      }
+
+      await cargarSupervisor();
+      if (ctx.supervisor) supervisor.value = ctx.supervisor;
+
+      bloquearContexto();
+      await cargarSaldoHuevos();
+    }
+
+    /* =========================
+     GALPONES (HUEVOS)
+  ========================= */
+    async function cargarGalpones(cod) {
+      if (!cod) return;
+      const r = await fetch(`/api/galpon/galpon/${cod}`);
+      const d = await r.json();
+      drawRows("eggRows", d.data || []);
+      await cargarSaldoHuevos();
+    }
+
+    /* =========================
+     ASYNC API
+  ========================= */
+    async function cargarGranjas() {
+      const r = await fetch("/api/granjas/granjas");
+      const d = await r.json();
+      granja.innerHTML = "<option value=''>Seleccionar granja</option>";
+      if (d.ok)
+        d.data.forEach(
+          (g) =>
+            (granja.innerHTML += `<option value="${g.cod_gran}">${g.des_gran}</option>`)
+        );
+    }
+
+    async function cargarLotes(cod) {
+      if (!cod) return;
+      const r = await fetch(`/api/lotes/lotes/${cod}`);
+      const d = await r.json();
+      lote.innerHTML = "<option value=''>Seleccionar lote</option>";
+      if (d.ok)
+        d.data.forEach(
+          (l) =>
+            (lote.innerHTML += `<option value="${l.num_lote}">${l.num_lote}</option>`)
+        );
+    }
+
+    async function cargarLineas(num) {
+      if (!num) return;
+      const r = await fetch(`/api/linea/linea/${num}`);
+      const d = await r.json();
+      linea.innerHTML = "<option value=''>Seleccionar línea</option>";
+      if (d.ok)
+        d.data.forEach(
+          (l) =>
+            (linea.innerHTML += `<option value="${l.cod_line}">${l.des_line}</option>`)
+        );
+    }
+
+    async function CalcularEdad() {
+      if (!lote.value) return;
+      const r = await fetch(`/api/edad/${lote.value}`);
+      const d = await r.json();
+      edadSemana.value = d.ok ? d.data[0]?.edad_sem || 0 : 0;
+    }
+
+    async function cargarSaldoHuevos() {
+      if (!granja.value || !lote.value || !fecha.value) return;
+
+      const res = await fetch(
+        `/api/saldo/saldo?cod_gran=${granja.value}&num_lote=${lote.value}&fecha=${fecha.value}`
+      );
+
+      const json = await res.json();
+      if (!json.ok) return;
+
+      json.data.forEach(s => {
+        //console.log("Saldo Recibido", s)
+        document.querySelectorAll("#eggRows tr").forEach(tr => {
+          const codGalp = tr.children[0].innerText.trim();
+
+          if (String(codGalp).trim() === String(s.cod_galp).trim()) {
+            const saldoTd = tr.querySelector(".saldo-actual");
+
+            saldoTd.textContent = Number(s.hem_saldo) || 0;
+          }
+        });
+      });
+
+      // Recalcular %HxA
+      document.querySelectorAll("input[data-row]").forEach(i => {
+        i.dispatchEvent(new Event("input"));
+      });
+    }
+
+    /* =========================
+   CAPATAZ / SUPERVISOR
+========================= */
+    let capatazData = [];
+    async function cargarCapataz() {
+      const r = await fetch("/api/capataz/capataz");
+      const d = await r.json();
+      if (d.ok) capatazData = d.data;
+    }
+
+    function filtrarCapatazPorGranja() {
+      capataz.innerHTML = "<option value=''>Seleccione Capataz</option>";
+      const txt = granja.options[granja.selectedIndex]?.text || "";
+      const ind = txt.startsWith("M")
+        ? "L"
+        : txt.startsWith("P")
+          ? "R"
+          : null;
+      if (!ind) return;
+      capatazData
+        .filter((c) => c.ind_granja === ind)
+        .forEach(
+          (c) =>
+            (capataz.innerHTML += `<option value="${c.cod_trab}">${c.nombre_completo}</option>`)
+        );
+    }
+
+    async function cargarSupervisor() {
+      const r = await fetch("/api/supervisor/supervisor");
+      const d = await r.json();
+      supervisor.innerHTML =
+        "<option value=''>Seleccionar Supervisor</option>";
+      if (d.ok)
+        d.data.forEach(
+          (s) =>
+            (supervisor.innerHTML += `<option value="${s.log_usua}">${s.nombre_completo}</option>`)
+        );
+    }
+    /* =========================
+ GUARDAR HUEVOS
+========================= */
+    async function guardarHuevos() {
+
+      // 🔐 USUARIO LOGEADO (IGUAL QUE MORTALIDAD)
+      const logUsuario = sessionStorage.getItem("log_usua");
+
+      if (!logUsuario) {
+        alert("Sesión expirada. Vuelva a iniciar sesión.");
+        window.location.href = "/login";
+        return;
+      }
+
+      const rows = [...document.querySelectorAll("#eggRows tr")];
+
+      const registros = rows.map(tr => ({
+        fec_tran: fecha.value,
+        num_lote: lote.value,
+        cod_gran: granja.value,
+        cod_galp: tr.children[0].textContent.trim(),
+
+        hue_incu: Number(tr.querySelector(".inc")?.value) || 0,
+        hue_suci: Number(tr.querySelector(".suc")?.value) || 0,
+        hue_chic: Number(tr.querySelector(".chi")?.value) || 0,
+        hue_roto: Number(tr.querySelector(".rot")?.value) || 0,
+        hue_defo: Number(tr.querySelector(".def")?.value) || 0,
+        hue_gra: Number(tr.querySelector(".yem")?.value) || 0,
+        hue_medi: Number(tr.querySelector(".med")?.value) || 0,
+
+        log_usua: logUsuario   // ✅ YA DEFINIDO
+      }));
+
+      if (!registros.length) {
+        alert("No hay datos para guardar");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/huevos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ registros })
+        });
+
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error(txt);
+        }
+
+        const json = await res.json();
+
+        if (!json.ok) {
+          alert(json.msg || "Error al guardar");
+          return;
+        }
+
+        huevosGuardados = true;
+        document.getElementById("btnSiguiente").classList.remove("disabled");
+
+
+      } catch (err) {
+        console.error("ERROR:", err);
+        alert("Error al guardar huevos");
+      }
+    }
+
+    /* =========================
+     EVENTOS
+  ========================= */
+    document.addEventListener("DOMContentLoaded", async () => {
+      fecha.value = new Date().toISOString().slice(0, 10);
+      actualizarFechaHora();
+      setInterval(actualizarFechaHora, 1000);
+
+      const step = Number(localStorage.getItem("currentStep")) || 3;
+      updateProgressBar(step);
+
+      await cargarContextoProduccion();
+      bloquearContexto();
+    });
+  </script>
+</body>
+
+</html>
+
+<style>
+  :root {
+    --bg: linear-gradient(135deg, #5a2bea, #ff7a33);
+    --card-bg: #ffffff;
+    --accent: #5a2bea;
+    --accent2: #ff7a33;
+    --text: #111827;
+    --muted: #6b7280;
+    --radius: 18px;
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    --font: "Inter", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  .header-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 10px;
+  }
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+    text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #fechaHora {
+    color: #fff;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  /* CONTROLES SUPERIORES */
+  .top-controls {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 24px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 3px 3px 12px rgba(255, 255, 255, 0.25);
+  }
+
+  .top-controls div label {
+    font-size: 0.7rem;
+    width: 80%;
+    font-weight: 700;
+    color: #111;
+    display: block;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .top-controls div input,
+  .top-controls div select {
+    width: 80%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    text-align: center;
+    transition: 0.25s;
+  }
+
+  .top-controls div input:focus,
+  .top-controls div select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 2px rgba(255, 122, 51, 0.25);
+  }
+
+  /* GRID DE TARJETAS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  /* CARD PRINCIPAL */
+  .card {
+    padding: 20px;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18),
+      0 0 20px rgba(255, 255, 255, 0.25);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+
+  .card h2 {
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: black;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* TABLAS */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+    overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  th,
+  td {
+    padding: 10px;
+    text-align: center;
+    font-family: "Calibri", sans-serif;
+    font-size: 12px;
+  }
+
+  th {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1px;
+  }
+
+  tbody tr {
+    background: #ffffff;
+    transition: all 0.25s ease-in-out;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  td {
+    color: var(--text);
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  tfoot td {
+    font-weight: 700;
+    background: var(--accent);
+    color: white;
+  }
+
+  td input {
+    width: 100%;
+    max-width: 70px;
+    /* ancho suficiente para 5 dígitos */
+    padding: 6px 8px;
+    font-size: 0.7rem;
+    text-align: center;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    box-sizing: border-box;
+    /* importante para que padding no rompa la celda */
+    transition: all 0.25s;
+  }
+
+  td input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(90, 43, 234, 0.15);
+  }
+
+  /*quitar los spinners*/
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* TOTAL BOX */
+  .total-box {
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-align: right;
+    background: rgba(90, 43, 234, 0.3);
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 20px;
+    box-shadow: 3px 3px 8px rgba(255, 255, 255, 0.25);
+  }
+
+  /* BOTONES */
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+  }
+
+  .btn.save {
+    background: var(--accent);
+    color: white;
+    text-align: center;
+  }
+
+  .btn.save:hover {
+    background: var(--accent2);
+  }
+
+  .btn.cancel {
+    background: red;
+    color: white;
+  }
+
+  .btn.cancel:hover {
+    background: var(--accent2);
+  }
+
+  /* Estilo para la barra de progreso */
+  .progress-bar {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 8px 12px;
+    border-radius: 30px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    flex-wrap: wrap;
+  }
+
+  .step {
+    padding: 6px 12px;
+    background-color: #fff;
+    color: #333;
+    font-weight: 700;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    opacity: 0.7;
+  }
+
+  .step.active {
+    background-color: #ff7a33;
+    color: #fff;
+    opacity: 1;
+  }
+
+  .step:hover {
+    background-color: #ff7a33;
+    color: #fff;
+  }
+
+  .step.disabled {
+    background-color: #e5e7eb;
+    color: #ccc;
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* CONTENEDOR DE COMBOS */
+  .actions-select {
+    width: 100%;
+    max-width: 1200px;
+    padding: 15px 0;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .combo-selects {
+    display: flex;
+    width: 90%;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .select-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .actions-select .select-wrapper label {
+    font-weight: 600;
+    font-size: 0.7rem;
+    margin-bottom: 5px;
+    color: white;
+  }
+
+  .actions-select .select-wrapper select {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    width: 100%;
+    transition: 0.25s;
+  }
+
+  .actions-select .select-wrapper select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(255, 122, 51, 0.25);
+  }
+
+  .saldo-actual {
+    background: linear-gradient(135deg, #f0f0f0);
+    font-family: "Calibri", Arial, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #333;
+    text-align: center;
+    padding: 8px 6px;
+    border: 1px solid #dbeafe;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+    transition: all 0.25s ease-in-out;
+  }
+
+  /* Si el valor es cero */
+  .saldo-actual:empty::after {
+    content: "—";
+    color: #9ca3af;
+    font-weight: 500;
+  }
+
+  /* MEDIA QUERIES PARA RESPONSIVE TOTAL */
+  @media (max-width: 1200px) {
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      padding: 15px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      padding: 10px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+
+    .top-controls {
+      grid-template-columns: 1fr;
+      padding: 10px;
+    }
+
+    td input {
+      max-width: 50px;
+      padding: 4px 6px;
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      bottom: 10px;
+      right: 10px;
+      padding: 6px 8px;
+      gap: 8px;
+    }
+
+    .step {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+  }
+
+  button i {
+    margin-right: 6px;
+  }
+
+  .top-controls label i {
+    margin-right: 4px;
+  }
+
+  .btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>

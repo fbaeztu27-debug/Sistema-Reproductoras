@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alimentos – Control</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+  <header class="header-container">
+    <div class="header-content">
+      <h1>CONTROL DE ALIMENTOS</h1>
+      <div class="total-general-container">
+        TOTAL GENERAL:
+        <span id="totalGeneral">0</span>
+      </div>
+    </div>
+  </header>
+  <div class="top-controls">
+    <div>
+      <label><i class="fas fa-warehouse"></i>Granja</label>
+      <select id="granja">
+        <option>Cargando granjas...</option>
+      </select>
+    </div>
+    <div>
+      <label><i class="fas fa-box"></i>Lote</label>
+      <select id="lote">
+        <option>Cargando lotes...</option>
+      </select>
+    </div>
+    <div>
+      <label><i class="fas fa-calendar-week"></i>Edad Semana</label>
+      <input type="number" id="edadSemana" readonly style="background: #f0f0f0" />
+    </div>
+    <div>
+      <label><i class="fas fa-dna"></i>Línea Genética</label>
+      <select id="linea">
+        <option>Cargando Lineas...</option>
+      </select>
+    </div>
+    <div>
+      <label><i class="fas fa-calendar-alt"></i>Fecha</label>
+      <input type="date" id="fecha" />
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h2>🐔 HEMBRAS</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Galpón</th>
+            <th>KGS</th>
+            <th>Tipo</th>
+          </tr>
+        </thead>
+        <tbody id="hembraFoodRows"></tbody>
+      </table>
+      <div class="total-box">
+        TOTAL KGS: <span id="totalHembraKgs">0</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🐓 MACHOS</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Galpón</th>
+            <th>KGS</th>
+            <th>Tipo</th>
+          </tr>
+        </thead>
+        <tbody id="machoFoodRows"></tbody>
+      </table>
+      <div class="total-box">
+        TOTAL KGS: <span id="totalMachoKgs">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions-select">
+    <!-- NUEVOS COMBOS -->
+    <div class="combo-selects">
+      <div class="select-wrapper">
+        <label for="capataz">NOMBRE DEL CAPATAZ</label>
+        <select id="capataz">
+          <option value="">Seleccione Capataz</option>
+        </select>
+      </div>
+
+      <div class="select-wrapper">
+        <label for="supervisor">NOMBRE DEL SUPERVISOR</label>
+        <select id="supervisor">
+          <option value="">Seleccione Supervisor</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="actions">
+    <!--<button class="btn save" id="btnVolver" onclick="guardarContextoYNavegar('Mortalidad.html', 1)">
+      <i class="fa-solid fa-arrow-left"></i></button>-->
+    <button class="btn save disabled" id="btnSiguiente" onclick="irASiguiente('huevos.html', 3)">
+      <i class="fas fa-arrow-right"></i></button>
+    <button class="btn save" onclick="guardarYActivarSiguiente()">
+      <i class="fa-solid fa-floppy-disk"></i>
+    </button>
+    <button class="btn cancel" onclick="window.location.href='menu.html'">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div class="progress-bar">
+      <span class="step" data-step="1" id="step-1">1</span>
+      <span class="step" data-step="2" id="step-2">2</span>
+      <span class="step" data-step="3" id="step-3">3</span>
+      <span class="step" data-step="4" id="step-4">4</span>
+      <span class="step" data-step="5" id="step-5">5</span>
+      <span class="step" data-step="6" id="step-6">6</span>
+      <span class="step" data-step="7" id="step-7">7</span>
+    </div>
+  </div>
+
+  </div>
+  <p id="fechaHora"></p>
+
+  <script>
+    let alimentosGuardados = false;
+    /* =========================
+       UTILIDADES
+    ========================= */
+    function drawRows(containerId, galpones) {
+      let html = "";
+      galpones.forEach((g, i) => {
+        html += `
+      <tr>
+        <td>${g.cod_galp}</td>
+        <td><input type="number" class="kgs" data-row="${containerId}-${i}"></td>
+        <td>
+          <select class="tipo" data-row="${containerId}-${i}">
+            <option value="">Cargando...</option>
+          </select>
+        </td>
+      </tr>`;
+      });
+      document.getElementById(containerId).innerHTML = html;
+
+      document
+        .getElementById(containerId)
+        .querySelectorAll(".kgs")
+        .forEach((input) =>
+          input.addEventListener("input", calcularTotales)
+        );
+    }
+
+    /* =========================
+       TOTALES
+    ========================= */
+    function calcularTotales() {
+      let totalH = 0;
+      let totalM = 0;
+
+      document.querySelectorAll("#hembraFoodRows .kgs")
+        .forEach(i => totalH += Number(i.value || 0));
+      document.querySelectorAll("#machoFoodRows .kgs")
+        .forEach(i => totalM += Number(i.value || 0));
+
+      document.getElementById("totalHembraKgs").innerText = totalH;
+      document.getElementById("totalMachoKgs").innerText = totalM;
+      document.getElementById("totalGeneral").innerText = totalH + totalM;
+    }
+
+    /* =========================
+       FECHA / HORA
+    ========================= */
+    function actualizarFechaHora() {
+      const now = new Date();
+      document.getElementById("fechaHora").innerText =
+        `Ingreso: ${now.toLocaleDateString("es-PE")} | Hora: ${now.toLocaleTimeString("es-PE")}`;
+    }
+
+    /* =========================
+       BLOQUEAR CONTEXTO
+    ========================= */
+    function bloquearContexto() {
+      ["granja", "lote", "linea", "capataz", "supervisor"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+      });
+    }
+    /* =========================
+       CAMBIO DE PAGINA
+    ========================= */
+    function nextStep(url, step) {
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+
+    /* =========================
+   BOTÓN GUARDAR
+========================= */
+    function obtenerRegistrosAlimentos() {
+      const log_usua = sessionStorage.getItem("log_usua");
+      if (!log_usua) {
+        alert("Sesión expirada. Vuelva a iniciar sesión.");
+        window.location.href = "/login";
+        return [];
+      }
+
+      const fec_tran = fecha.value;
+      const num_lote = lote.value;
+      const cod_gran = granja.value;
+
+      const registros = [];
+      const galponMap = {};
+
+      // Hembras
+      document.querySelectorAll("#hembraFoodRows tr").forEach(tr => {
+        const cod_galp = tr.children[0].innerText;
+        galponMap[cod_galp] = {
+          fec_tran,
+          num_lote,
+          cod_gran,
+          cod_galp,
+          hem_alim: Number(tr.querySelector(".tipo").value) || 0,
+          hem_kgrs: Number(tr.querySelector(".kgs").value) || 0,
+          mac_alim: 0,
+          mac_kgrs: 0,
+          log_usua
+        };
+      });
+
+      // Machos
+      document.querySelectorAll("#machoFoodRows tr").forEach(tr => {
+        const cod_galp = tr.children[0].innerText;
+        if (!galponMap[cod_galp]) {
+          galponMap[cod_galp] = {
+            fec_tran,
+            num_lote,
+            cod_gran,
+            cod_galp,
+            hem_alim: 0,
+            hem_kgrs: 0,
+            mac_alim: Number(tr.querySelector(".tipo").value) || 0,
+            mac_kgrs: Number(tr.querySelector(".kgs").value) || 0,
+            log_usua
+          };
+        } else {
+          // Si ya existe por hembras, agregamos datos de machos
+          galponMap[cod_galp].mac_alim = Number(tr.querySelector(".tipo").value) || 0;
+          galponMap[cod_galp].mac_kgrs = Number(tr.querySelector(".kgs").value) || 0;
+        }
+      });
+
+      return Object.values(galponMap);
+    }
+
+
+    async function guardarYActivarSiguiente() {
+      guardarContextoProduccion();
+      const registros = obtenerRegistrosAlimentos();
+
+      if (!registros.length) {
+        alert("No hay registros de alimentos para guardar");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ registros })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          alert("❌ Error al guardar alimentos");
+          console.error("Error backend:", data);
+          return;
+        }
+
+        alimentosGuardados = true;
+        drawRows("hembraFoodRows", []);
+        drawRows("machoFoodRows", []);
+        totalHembraKgs.innerText = "0";
+        totalMachoKgs.innerText = "0";
+        totalGeneral.innerText = "0";
+        document.getElementById("btnSiguiente").classList.remove("disabled");
+        document.getElementById("btnSiguiente").classList.add("active");
+        alert("✅ Alimentos guardados correctamente");
+      } catch (err) {
+        console.error("❌ Error FETCH:", err);
+        alert("Error de conexión con el servidor");
+      }
+    }
+    function irASiguiente(url, step) {
+      if (!alimentosGuardados) {
+        alert("Debe guardar los alimentos antes de continuar ⚠️");
+        return;
+      }
+
+      guardarContextoYNavegar(url, step);
+    }
+
+    /* =========================
+       LOCAL STORAGE
+    ========================= */
+    function guardarContextoProduccion() {
+      const contexto = {
+        granja: granja.value,
+        lote: lote.value,
+        linea: linea.value,
+        fecha: fecha.value,
+        edadSemana: edadSemana.value,
+        capataz: capataz.value,
+        supervisor: supervisor.value
+      };
+
+      localStorage.setItem("contextoProduccion", JSON.stringify(contexto));
+    }
+    /* =========================
+   GUARDAR CONTEXTO Y NAVEGAR
+========================= */
+    function guardarContextoYNavegar(url, step) {
+      guardarContextoProduccion();
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+    /* =========================
+       GUARDAR ALIMENTOS
+    ========================= */
+    function guardarAlimentos() {
+      const alimentos = [];
+
+      document.querySelectorAll("#hembraFoodRows tr").forEach(tr => {
+        alimentos.push({
+          sexo: "H",
+          galpon: tr.children[0].innerText,
+          kgs: Number(tr.querySelector(".kgs").value || 0),
+          tipo: tr.querySelector(".tipo").value
+        });
+      });
+
+      document.querySelectorAll("#machoFoodRows tr").forEach(tr => {
+        alimentos.push({
+          sexo: "M",
+          galpon: tr.children[0].innerText,
+          kgs: Number(tr.querySelector(".kgs").value || 0),
+          tipo: tr.querySelector(".tipo").value
+        });
+      });
+
+      localStorage.setItem("alimentos", JSON.stringify(alimentos));
+    }
+
+
+    /* =========================
+       CONTEXTO PRODUCCIÓN
+    ========================= */
+    async function cargarContextoProduccion() {
+      const raw = localStorage.getItem("contextoProduccion");
+      if (!raw) return;
+
+      const ctx = JSON.parse(raw);
+
+      document.getElementById("fecha").value = ctx.fecha || "";
+      document.getElementById("edadSemana").value = ctx.edadSemana || "";
+
+      await cargarGranjas();
+
+      if (ctx.granja) {
+        granja.value = ctx.granja;
+        await cargarGalpones(ctx.granja);
+        await cargarLotes(ctx.granja);
+      }
+
+      if (ctx.lote) {
+        lote.value = ctx.lote;
+        await cargarLineas(ctx.lote);
+        await CalcularEdad();
+      }
+
+      if (ctx.linea) linea.value = ctx.linea;
+
+      await cargarCapataz();
+      if (ctx.capataz) {
+        filtrarCapatazPorGranja();
+        capataz.value = ctx.capataz;
+      }
+
+      await cargarSupervisor();
+      if (ctx.supervisor) supervisor.value = ctx.supervisor;
+
+      bloquearContexto();
+    }
+    /* =========================
+   PROGRESSBAR
+========================= */
+
+    function updateProgressBar(step) {
+      document.querySelectorAll(".step").forEach(el => {
+        el.classList.remove("active", "disabled");
+        const n = Number(el.textContent);
+        if (n < step) el.classList.add("disabled");
+        else if (n === step) el.classList.add("active");
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      const step = 2;
+      localStorage.setItem("currentStep", step);
+      updateProgressBar(step);
+
+      // Resto de tu inicialización
+      await cargarGranjas();
+      await cargarCapataz();
+      await cargarSupervisor();
+      await cargarContextoProduccion();
+    });
+
+
+    /* =========================
+       SELECTS BASE
+    ========================= */
+    async function cargarGranjas() {
+      const select = granja;
+      select.innerHTML = "<option value=''>Seleccionar granja</option>";
+
+      const r = await fetch("/api/granjas/granjas");
+      const d = await r.json();
+      if (!d.ok) return;
+
+      d.data.forEach(g => {
+        select.appendChild(new Option(g.des_gran, g.cod_gran));
+      });
+    }
+
+    async function cargarLotes(cod_gran) {
+      if (!cod_gran) return;
+      const r = await fetch(`/api/lotes/lotes/${cod_gran}`);
+      const d = await r.json();
+      lote.innerHTML = "";
+
+      d.data?.forEach(l => lote.appendChild(new Option(l.num_lote, l.num_lote)));
+    }
+
+    async function cargarLineas(num_lote) {
+      if (!num_lote) return;
+      const r = await fetch(`/api/linea/linea/${num_lote}`);
+      const d = await r.json();
+      linea.innerHTML = "";
+
+      d.data?.forEach(l => linea.appendChild(new Option(l.des_line, l.cod_line)));
+    }
+
+    async function CalcularEdad() {
+      if (!lote.value) return;
+      const r = await fetch(`/api/edad/${lote.value}`);
+      const d = await r.json();
+      edadSemana.value = d.data?.[0]?.edad_sem || 0;
+    }
+
+    /* =========================
+       CAPATAZ / SUPERVISOR
+    ========================= */
+    let capatazData = [];
+
+    async function cargarCapataz() {
+      const r = await fetch("/api/capataz/capataz");
+      const d = await r.json();
+      capatazData = d.data || [];
+      filtrarCapatazPorGranja();
+    }
+
+    function filtrarCapatazPorGranja() {
+      capataz.innerHTML = "<option value=''>Seleccione Capataz</option>";
+      const texto = granja.options[granja.selectedIndex]?.text || "";
+      const ind = texto.startsWith("M") ? "L" : texto.startsWith("P") ? "R" : null;
+      if (!ind) return;
+
+      capatazData
+        .filter(c => c.ind_granja === ind)
+        .forEach(c =>
+          capataz.appendChild(new Option(c.nombre_completo, c.cod_trab))
+        );
+    }
+
+    async function cargarSupervisor() {
+      const r = await fetch("/api/supervisor/supervisor");
+      const d = await r.json();
+      supervisor.innerHTML = "<option value=''>Seleccionar Supervisor</option>";
+      d.data?.forEach(s =>
+        supervisor.appendChild(new Option(s.nombre_completo, s.log_usua))
+      );
+    }
+
+    /* =========================
+       ALIMENTOS
+    ========================= */
+    let cacheAlimentos = null;
+
+    async function cargarDesAuxi(containerId) {
+      const selects = document.querySelectorAll(".tipo");
+      if (!selects.length) return;
+
+      if (!cacheAlimentos) {
+        const r = await fetch("/api/alimentos/alimentos");
+        const d = await r.json();
+        cacheAlimentos = d.data || [];
+      }
+
+      selects.forEach(select => {
+        select.innerHTML = "<option value=''>Seleccionar Tipo</option>";
+        cacheAlimentos.forEach(a =>
+          select.appendChild(new Option(a.des_auxi, a.cod_alim))
+        );
+      });
+    }
+
+    /* =========================
+       GALPONES
+    ========================= */
+    async function cargarGalpones(cod_gran) {
+      if (!cod_gran) return;
+      const r = await fetch(`/api/galpon/galpon/${cod_gran}`);
+      const d = await r.json();
+
+      drawRows("hembraFoodRows", d.data || []);
+      drawRows("machoFoodRows", d.data || []);
+      await cargarDesAuxi("hembraFoodRows");
+      await cargarDesAuxi("machoFoodRows");
+
+    }
+
+    /* =========================
+       EVENTOS
+    ========================= */
+    granja.addEventListener("change", async e => {
+      await cargarLotes(e.target.value);
+      filtrarCapatazPorGranja();
+    });
+
+    lote.addEventListener("change", async e => {
+      await cargarLineas(e.target.value);
+      CalcularEdad();
+    });
+
+    /* =========================
+       INIT
+    ========================= */
+    document.addEventListener("DOMContentLoaded", async () => {
+      actualizarFechaHora();
+      setInterval(actualizarFechaHora, 1000);
+
+      document.getElementById("fecha").value = new Date().toISOString().slice(0, 10);
+
+      const STEP = 2;
+      localStorage.setItem("currentStep", STEP);
+      updateProgressBar(STEP);
+
+      await cargarContextoProduccion();
+      bloquearContexto();
+    });
+
+  </script>
+
+
+</body>
+
+</html>
+
+
+<style>
+  :root {
+    --bg: linear-gradient(135deg, #5a2bea, #ff7a33);
+    --card-bg: #ffffff;
+    --accent: #5a2bea;
+    --accent2: #ff7a33;
+    --text: #111827;
+    --muted: #6b7280;
+    --radius: 18px;
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    --font: "Inter", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  .header-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 10px;
+  }
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+    text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .total-general-container {
+    background: rgba(255, 255, 255, 0.2);
+    color: black;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 750;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  }
+
+  .total-general-container i {
+    font-size: 1.2rem;
+    color: #ffeb3b;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  #fechaHora {
+    color: #fff;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  /* CONTROLES SUPERIORES */
+  .top-controls {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 24px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 3px 3px 12px rgba(255, 255, 255, 0.25);
+  }
+
+  .top-controls div label {
+    font-size: 0.70rem;
+    width: 80%;
+    font-weight: 700;
+    color: #111;
+    display: block;
+    margin-bottom: 5px;
+    text-align: center;
+  }
+
+  .top-controls div input,
+  .top-controls div select {
+    width: 80%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    text-align: center;
+    transition: 0.25s;
+  }
+
+  .top-controls div input:focus,
+  .top-controls div select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 2px rgba(255, 122, 51, 0.25);
+  }
+
+  /* GRID DE TARJETAS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  /* TARJETAS */
+  .card {
+    padding: 20px;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18),
+      0 0 20px rgba(255, 255, 255, 0.25);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+
+  .card h2 {
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: black;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* TABLAS */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+    overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  th,
+  td {
+    padding: 10px;
+    text-align: center;
+    font-family: "Calibri", sans-serif;
+    font-size: 12px;
+  }
+
+  th {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  tbody tr {
+    background: #ffffff;
+    transition: all 0.25s ease-in-out;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  td {
+    color: var(--text);
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  tfoot td {
+    font-weight: 700;
+    background: var(--accent);
+    color: white;
+  }
+
+  td input {
+    width: 100%;
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.70rem;
+    text-align: center;
+    transition: all 0.25s;
+  }
+
+  td input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(90, 43, 234, 0.15);
+  }
+
+  /*quitar los spinners*/
+  td input[type=number]::-webkit-inner-spin-button,
+  td input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  td input[type=number]::-webkit-inner-spin-button,
+  td input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* BOTONES */
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+  }
+
+  .btn.save {
+    background: var(--accent);
+    color: white;
+    text-align: center;
+  }
+
+  .btn.save:hover {
+    background: var(--accent2);
+  }
+
+  .btn.cancel {
+    background: red;
+    color: white;
+  }
+
+  .btn.cancel:hover {
+    background: var(--accent2);
+  }
+
+  /* BARRA DE PROGRESO */
+  .progress-bar {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 8px 12px;
+    border-radius: 30px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    flex-wrap: wrap;
+  }
+
+  .step {
+    padding: 6px 12px;
+    background-color: #fff;
+    color: #333;
+    font-weight: 700;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    opacity: 0.7;
+  }
+
+  .step.active {
+    background-color: #ff7a33;
+    color: #fff;
+    opacity: 1;
+  }
+
+  .step:hover {
+    background-color: #ff7a33;
+    color: #fff;
+  }
+
+  .step.disabled {
+    background-color: #e5e7eb;
+    color: #ccc;
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* CONTENEDOR DE COMBOS */
+  .actions-select {
+    width: 100%;
+    max-width: 1200px;
+    padding: 15px 0;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .combo-selects {
+    display: flex;
+    width: 100%;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .select-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .actions-select .select-wrapper label {
+    font-weight: 600;
+    font-size: 0.70rem;
+    margin-bottom: 5px;
+    color: white;
+  }
+
+  .actions-select .select-wrapper select {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    width: 100%;
+    transition: 0.25s;
+  }
+
+  .actions-select .select-wrapper select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(255, 122, 51, 0.25);
+  }
+
+  td select {
+    width: 90%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-align: center;
+    border: 1px solid #cbd5e1;
+    font-size: 0.70rem;
+    background: rgba(255, 255, 255, 0.9);
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D'12'%20height%3D'8'%20viewBox%3D'0%200%2012%208'%20xmlns%3D'http://www.w3.org/2000/svg'%3E%3Cpath%20d%3D'M6%208L0%200h12L6%208z'%20fill%3D'%236b7280'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px 8px;
+    transition: all 0.25s;
+    cursor: pointer;
+  }
+
+  .total-box {
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-align: right;
+    font-family: "Calibri";
+    background-color: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-top: 5px;
+  }
+
+  /* MEDIA QUERIES PARA RESPONSIVE TOTAL */
+  @media (max-width: 1200px) {
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      padding: 15px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      padding: 10px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+
+    .top-controls {
+      grid-template-columns: 1fr;
+      padding: 10px;
+    }
+
+    td input {
+      padding: 4px;
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      bottom: 10px;
+      right: 10px;
+      padding: 6px 8px;
+      gap: 8px;
+    }
+
+    .step {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+  }
+
+  i {
+    margin-right: 6px;
+  }
+
+  .btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>

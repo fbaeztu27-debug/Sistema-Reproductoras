@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Vacunas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+
+<body>
+  <header class="header-container">
+    <div class="header-content">
+      <h1>🐓🐔 VACUNAS</h1>
+    </div>
+  </header>
+  <div class="top-controls">
+    <div>
+      <label><i class="fas fa-warehouse"></i> Granja</label>
+      <select id="granja">
+        <option>Cargando granjas...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-box"></i> Lote</label>
+      <select id="lote">
+        <option>Cargando lotes...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-calendar-week"></i> Edad Semana</label>
+      <input type="number" id="edadSemana" readonly style="background: #f0f0f0" />
+    </div>
+
+    <div>
+      <label><i class="fas fa-dna"></i> Línea Genética</label>
+      <select id="linea">
+        <option>Cargando líneas...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-calendar-alt"></i> Fecha</label>
+      <input type="date" id="fecha" />
+    </div>
+  </div>
+
+  <div class="actions-select">
+    <div class="combo-selects">
+      <div class="select-wrapper">
+        <label>NOMBRE DEL CAPATAZ</label>
+        <select id="capataz">
+          <option value="">Seleccione Capataz</option>
+        </select>
+      </div>
+
+      <div class="select-wrapper">
+        <label>NOMBRE DEL SUPERVISOR</label>
+        <select id="supervisor">
+          <option value="">Seleccione Supervisor</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="observaciones-container">
+    <label for="observaciones">
+      <i class="fas fa-syringe"></i> VACUNAS
+    </label>
+    <textarea id="observaciones" placeholder="Describa las vacunas aplicadas..."></textarea>
+  </div>
+
+  <div class="actions">
+    <!--<button class="btn save" onclick="guardarContextoYNavegar('causas-mortalidad.html',5)">
+      <i class="fa-solid fa-arrow-left"></i>
+    </button>-->
+    <button class="btn save disabled" id="btnSiguiente" onclick="irASiguiente('observaciones.html',7)">
+      <i class="fas fa-arrow-right"></i>
+    </button>
+    <button class="btn save" onclick="guardarYActivarSiguiente()">
+      <i class="fa-solid fa-floppy-disk"></i>
+    </button>
+    <button class="btn cancel" onclick="window.location.href='menu.html'">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+
+    <div class="progress-bar">
+      <span class="step" data-step="1">1</span>
+      <span class="step" data-step="2">2</span>
+      <span class="step" data-step="3">3</span>
+      <span class="step" data-step="4">4</span>
+      <span class="step" data-step="5">5</span>
+      <span class="step" data-step="6">6</span>
+      <span class="step" data-step="7">7</span>
+    </div>
+  </div>
+
+  <p id="fechaHora"></p>
+
+  <script>
+    let vacunasGuardar = false;
+    /* =========================
+         UTILIDADES GENERALES
+      ========================= */
+    // Actualizar Fecha y Hora
+    function actualizarFechaHora() {
+      const now = new Date();
+      const fecha = now.toLocaleDateString("es-PE", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+      const hora = now.toLocaleTimeString("es-PE", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      const fechaHoraEl = document.getElementById("fechaHora");
+      if (fechaHoraEl)
+        fechaHoraEl.innerText = `Ingreso: ${fecha} | Hora: ${hora}`;
+    }
+
+    // Bloquear selects
+    function bloquearSelects(ids = []) {
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+      });
+    }
+
+    // Helper para fetch y render en selects
+    async function fetchYRender(url, selectEl, placeholder, renderFn) {
+      selectEl.innerHTML = `<option>${placeholder}</option>`;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.ok && data.data.length > 0) {
+          selectEl.innerHTML = "";
+          data.data.forEach(renderFn);
+        } else {
+          selectEl.innerHTML = `<option>No hay datos disponibles</option>`;
+        }
+      } catch (err) {
+        console.error(`Error cargando ${selectEl.id}:`, err);
+        selectEl.innerHTML = `<option>Error cargando ${selectEl.id}</option>`;
+      }
+    }
+
+    /* =========================
+         PROGRESS BAR
+      ========================= */
+    function updateProgressBar(step) {
+      document.querySelectorAll(".step").forEach((el) => {
+        el.classList.remove("active", "disabled");
+        const n = Number(el.textContent);
+        if (n < step) el.classList.add("disabled");
+        else if (n === step) el.classList.add("active");
+      });
+    }
+
+    function nextStep(url, step) {
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+    document.addEventListener("DOMContentLoaded", async () => {
+      const step = 6;
+      localStorage.setItem("currentStep", step);
+      updateProgressBar(step);
+
+      await cargarGranjas();
+      await cargarCapataz();
+      await cargarSupervisor();
+      await cargarContextoProduccion();
+    });
+    /* =========================
+CONTEXTO PRODUCCIÓN
+========================= */
+    function guardarContextoProduccion() {
+      localStorage.setItem(
+        "contextoProduccion",
+        JSON.stringify({
+          granja: granja.value,
+          lote: lote.value,
+          edadSemana: edadSemana.value,
+          linea: linea.value,
+          fecha: fecha.value,
+          capataz: capataz.value,
+          supervisor: supervisor.value,
+        })
+      );
+    }
+
+    /* =========================
+GUARDAR CONTEXTO Y NAVEGAR
+========================= */
+    function guardarContextoYNavegar(url, step) {
+      guardarContextoProduccion();
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+
+    /* =========================
+   BOTÓN GUARDAR + ACTIVAR
+========================= */
+    async function guardarYActivarSiguiente() {
+      guardarContextoProduccion();
+
+      const registros = obtenerRegistrosVacunas();
+      if (!registros.length) return;
+
+      try {
+        const res = await fetch("/api/vacunas/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ registros })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          alert("❌ Error al guardar vacunas");
+          return;
+        }
+
+        vacunasGuardar = true;
+
+        document.getElementById("observaciones").disabled = true;
+        btnSiguiente.classList.remove("disabled");
+        btnSiguiente.classList.add("active");
+
+        alert("✅ Vacunas guardadas correctamente");
+      } catch (err) {
+        console.error(err);
+        alert("Error de conexión con el servidor");
+      }
+    }
+
+
+    function irASiguiente(url, step) {
+      if (!vacunasGuardar) {
+        alert("Debe guardar las vacunas antes de continuar ⚠️");
+        return;
+      }
+
+      guardarContextoYNavegar(url, step);
+    }
+
+    /* =========================
+OBETENER REGISTROS DE VACUNAS
+========================= */
+
+    function obtenerRegistrosVacunas() {
+      const log_usua = sessionStorage.getItem("log_usua");
+      if (!log_usua) {
+        alert("Sesión expirada");
+        return [];
+      }
+
+      const fec_tran = fecha.value;
+      const num_lote = lote.value;
+      const cod_gran = granja.value;
+      const mov_vacuna = observaciones.value;
+
+      if (!mov_vacuna.trim()) {
+        alert("Debe ingresar la descripción de vacunas");
+        return [];
+      }
+
+      return [{
+        fec_tran,
+        num_lote,
+        cod_gran,
+        mov_vacuna,
+        log_usua
+      }];
+    }
+
+
+
+    /* =========================
+         CONTEXTO DE PRODUCCIÓN
+      ========================= */
+    async function cargarContextoProduccion() {
+      const raw = localStorage.getItem("contextoProduccion");
+      if (!raw) return;
+
+      const ctx = JSON.parse(raw);
+
+      const fechaInput = document.getElementById("fecha");
+      const edadInput = document.getElementById("edadSemana");
+      if (fechaInput) fechaInput.value = ctx.fecha || "";
+      if (edadInput) edadInput.value = ctx.edadSemana || "";
+
+      await cargarGranjas();
+      if (ctx.granja) document.getElementById("granja").value = ctx.granja;
+
+      await cargarLotes(ctx.granja);
+      if (ctx.lote) document.getElementById("lote").value = ctx.lote;
+
+      await cargarLineas(ctx.lote);
+      await CalcularEdad();
+      if (ctx.linea) document.getElementById("linea").value = ctx.linea;
+
+      await cargarCapataz();
+      filtrarCapatazPorGranja();
+      if (ctx.capataz) document.getElementById("capataz").value = ctx.capataz;
+
+      await cargarSupervisor();
+      if (ctx.supervisor)
+        document.getElementById("supervisor").value = ctx.supervisor;
+
+      bloquearSelects(["granja", "lote", "linea", "capataz", "supervisor"]);
+    }
+
+    /* =========================
+         VACUNAS
+      ========================= */
+    function guardarVacunas() {
+      const data = {
+        fecha: document.getElementById("fecha")?.value || "",
+        observaciones: document.getElementById("observaciones")?.value || "",
+      };
+      localStorage.setItem("vacunasPaso", JSON.stringify(data));
+    }
+
+    function cargarVacunas() {
+      const raw = localStorage.getItem("vacunasPaso");
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (document.getElementById("fecha"))
+        document.getElementById("fecha").value = data.fecha || "";
+      if (document.getElementById("observaciones"))
+        document.getElementById("observaciones").value =
+          data.observaciones || "";
+    }
+    /* =========================
+BLOQUEAR CONTEXTO
+========================= */
+    function bloquearContexto() {
+      ["granja", "lote", "linea", "capataz", "supervisor"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+      });
+    }
+
+    /* =========================
+         SELECTS DINÁMICOS
+      ========================= */
+    async function cargarGranjas() {
+      const select = granja;
+      select.innerHTML = "<option value=''>Seleccionar granja</option>";
+
+      const r = await fetch("/api/granjas/granjas");
+      const d = await r.json();
+      if (!d.ok) return;
+
+      d.data.forEach((g) => {
+        select.appendChild(new Option(g.des_gran, g.cod_gran));
+      });
+    }
+
+    async function cargarLotes(cod_gran) {
+      const selectLote = document.getElementById("lote");
+      if (!cod_gran) {
+        selectLote.innerHTML = "<option>Seleccionar lote</option>";
+        return;
+      }
+      await fetchYRender(
+        `/api/lotes/lotes/${cod_gran}`,
+        selectLote,
+        "Seleccionar lote",
+        (l) => {
+          const opt = document.createElement("option");
+          opt.value = l.num_lote;
+          opt.textContent = l.num_lote;
+          selectLote.appendChild(opt);
+        }
+      );
+      await cargarLineas(selectLote.value);
+    }
+
+    async function cargarLineas(num_lote) {
+      const selectLinea = document.getElementById("linea");
+      if (!num_lote) {
+        selectLinea.innerHTML = "<option>Seleccionar línea</option>";
+        return;
+      }
+      await fetchYRender(
+        `/api/linea/linea/${num_lote}`,
+        selectLinea,
+        "Seleccionar línea",
+        (l) => {
+          const opt = document.createElement("option");
+          opt.value = l.cod_line;
+          opt.textContent = l.des_line;
+          selectLinea.appendChild(opt);
+        }
+      );
+    }
+
+    /* =========================
+         CALCULO EDAD
+      ========================= */
+    async function CalcularEdad() {
+      const edadInput = document.getElementById("edadSemana");
+      const num_lote = document.getElementById("lote")?.value;
+      if (!edadInput || !num_lote) return;
+      edadInput.value = "";
+      try {
+        const res = await fetch(`/api/edad/${num_lote}`);
+        const data = await res.json();
+        edadInput.value =
+          data.ok && data.data.length > 0 ? data.data[0].edad_sem : 0;
+      } catch (err) {
+        console.error("Error cargando edad:", err);
+        edadInput.value = 0;
+      }
+    }
+
+    /* =========================
+         CAPATAZ
+      ========================= */
+    let capatazData = [];
+    async function cargarCapataz() {
+      const selectCapataz = document.getElementById("capataz");
+      await fetchYRender(
+        "/api/capataz/capataz",
+        selectCapataz,
+        "Seleccione Capataz",
+        (c) => capatazData.push(c)
+      );
+      filtrarCapatazPorGranja();
+    }
+
+    function filtrarCapatazPorGranja() {
+      const selectCapataz = document.getElementById("capataz");
+      const granjaTexto =
+        document.getElementById("granja")?.selectedOptions[0]?.text || "";
+      selectCapataz.innerHTML =
+        "<option value=''>Seleccione Capataz</option>";
+
+      let indGranja = null;
+      if (granjaTexto.startsWith("M")) indGranja = "L";
+      else if (granjaTexto.startsWith("P")) indGranja = "R";
+      if (!indGranja) return;
+
+      capatazData
+        .filter((c) => c.ind_granja === indGranja)
+        .forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.cod_trab;
+          opt.textContent = c.nombre_completo;
+          selectCapataz.appendChild(opt);
+        });
+    }
+
+    /* =========================
+         SUPERVISOR
+      ========================= */
+    async function cargarSupervisor() {
+      const r = await fetch("/api/supervisor/supervisor");
+      const d = await r.json();
+      supervisor.innerHTML =
+        "<option value=''>Seleccionar Supervisor</option>";
+      d.data?.forEach((s) =>
+        supervisor.appendChild(new Option(s.nombre_completo, s.log_usua))
+      );
+    }
+
+    /* =========================
+ EVENTOS
+========================= */
+    document.addEventListener("DOMContentLoaded", async () => {
+      fecha.value = new Date().toISOString().slice(0, 10);
+      actualizarFechaHora();
+      setInterval(actualizarFechaHora, 1000);
+
+      const step = Number(localStorage.getItem("currentStep")) || 5;
+      updateProgressBar(step);
+
+      await cargarContextoProduccion();
+      bloquearContexto();
+    });
+  </script>
+</body>
+
+</html>
+
+<style>
+  :root {
+    --bg: linear-gradient(135deg, #5a2bea, #ff7a33);
+    --card-bg: #ffffff;
+    --accent: #5a2bea;
+    --accent2: #ff7a33;
+    --text: #111827;
+    --muted: #6b7280;
+    --radius: 18px;
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    --font: "Inter", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  .header-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 10px;
+  }
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+    text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .total-general-container {
+    background: rgba(255, 255, 255, 0.2);
+    color: black;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 750;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  }
+
+  .total-general-container i {
+    font-size: 1.2rem;
+    color: #ffeb3b;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  #fechaHora {
+    color: #fff;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  /* CONTROLES SUPERIORES */
+  .top-controls {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 24px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 3px 3px 12px rgba(255, 255, 255, 0.25);
+  }
+
+  .top-controls div label {
+    font-size: 0.7rem;
+    width: 80%;
+    font-weight: 700;
+    color: #111;
+    display: block;
+    margin-bottom: 5px;
+    text-align: center;
+  }
+
+  .top-controls div input,
+  .top-controls div select {
+    width: 80%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    text-align: center;
+    transition: 0.25s;
+  }
+
+  .top-controls div input:focus,
+  .top-controls div select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 2px rgba(255, 122, 51, 0.25);
+  }
+
+  /* GRID DE TARJETAS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  /* TARJETAS */
+  .card {
+    padding: 20px;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18),
+      0 0 20px rgba(255, 255, 255, 0.25);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+
+  .card h2 {
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: black;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* TABLAS */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+    overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  th,
+  td {
+    padding: 10px;
+    text-align: center;
+    font-family: "Calibri", sans-serif;
+    font-size: 12px;
+  }
+
+  th {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1px;
+  }
+
+  tbody tr {
+    background: #ffffff;
+    transition: all 0.25s ease-in-out;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  td {
+    color: var(--text);
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  tfoot td {
+    font-weight: 700;
+    background: var(--accent);
+    color: white;
+  }
+
+  td input {
+    width: 100%;
+    max-width: 70px;
+    /* ancho suficiente para 5 dígitos */
+    padding: 6px 8px;
+    font-size: 0.7rem;
+    text-align: center;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    box-sizing: border-box;
+    /* importante para que padding no rompa la celda */
+    transition: all 0.25s;
+  }
+
+  td input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(90, 43, 234, 0.15);
+  }
+
+  /*quitar los spinners*/
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* BOTONES */
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+  }
+
+  .btn.save {
+    background: var(--accent);
+    color: white;
+    text-align: center;
+  }
+
+  .btn.save:hover {
+    background: var(--accent2);
+  }
+
+  .btn.cancel {
+    background: red;
+    color: white;
+  }
+
+  .btn.cancel:hover {
+    background: var(--accent2);
+  }
+
+  /* BARRA DE PROGRESO */
+  .progress-bar {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 8px 12px;
+    border-radius: 30px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    flex-wrap: wrap;
+  }
+
+  .step {
+    padding: 6px 12px;
+    background-color: #fff;
+    color: #333;
+    font-weight: 700;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    opacity: 0.7;
+  }
+
+  .step.active {
+    background-color: #ff7a33;
+    color: #fff;
+    opacity: 1;
+  }
+
+  .step:hover {
+    background-color: #ff7a33;
+    color: #fff;
+  }
+
+  .step.disabled {
+    background-color: #e5e7eb;
+    color: #ccc;
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* CONTENEDOR DE COMBOS */
+  .actions-select {
+    width: 100%;
+    max-width: 1200px;
+    padding: 15px 0;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .combo-selects {
+    display: flex;
+    width: 100%;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .select-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .actions-select .select-wrapper label {
+    font-weight: 600;
+    font-size: 0.7rem;
+    margin-bottom: 5px;
+    color: white;
+  }
+
+  .actions-select .select-wrapper select {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    width: 100%;
+    transition: 0.25s;
+  }
+
+  .actions-select .select-wrapper select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(255, 122, 51, 0.25);
+  }
+
+  /* CONTENEDOR DE OBSERVACIONES */
+  .observaciones-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-top: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .observaciones-container label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .observaciones-container textarea {
+    width: 100%;
+    min-height: 280px;
+    resize: vertical;
+    padding: 15px;
+    border-radius: 18px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.85rem;
+    font-family: var(--font);
+    outline: none;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+  }
+
+  .observaciones-container textarea:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(255, 122, 51, 0.25);
+  }
+
+  /* MEDIA QUERIES PARA RESPONSIVE TOTAL */
+  @media (max-width: 1200px) {
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      padding: 15px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      padding: 10px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+
+    .top-controls {
+      grid-template-columns: 1fr;
+      padding: 10px;
+    }
+
+    td input {
+      max-width: 50px;
+      padding: 4px 6px;
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      bottom: 10px;
+      right: 10px;
+      padding: 6px 8px;
+      gap: 8px;
+    }
+
+    .step {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+  }
+
+  button i {
+    margin-right: 6px;
+  }
+
+  .btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>

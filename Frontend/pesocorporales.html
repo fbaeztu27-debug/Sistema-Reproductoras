@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peso Corporal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+
+<body>
+  <header class="header-container">
+    <div class="header-content">
+      <h1>🐓🐔 PESO CORPORAL Y UNIFORMIDAD</h1>
+      <div class="total-general-container">
+        TOTAL GENERAL:
+        <span id="totalGeneral">0</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="top-controls">
+    <div>
+      <label><i class="fas fa-warehouse"></i>Granja</label>
+      <select id="granja">
+        <option>Cargando granjas...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-box"></i>Lote</label>
+      <select id="lote">
+        <option>Cargando lotes...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-calendar-week"></i>Edad Semana</label>
+      <input type="number" id="edadSemana" readonly style="background: #f0f0f0" />
+    </div>
+
+    <div>
+      <label><i class="fas fa-dna"></i>Línea Genética</label>
+      <select id="linea">
+        <option>Cargando Lineas...</option>
+      </select>
+    </div>
+
+    <div>
+      <label><i class="fas fa-calendar-alt"></i>Fecha</label>
+      <input type="date" id="fecha" />
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>🐔 HEMBRAS</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Galpón</th>
+            <th>Pesos</th>
+            <th>uniformidad</th>
+          </tr>
+        </thead>
+        <tbody id="hembraFoodRows"></tbody>
+      </table>
+      <div class="total-box">TOTAL: <span id="totalHembra">0</span></div>
+    </div>
+    <div class="card">
+      <h2>🐓 MACHOS</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Galpón</th>
+            <th>Pesos</th>
+            <th>uniformidad</th>
+          </tr>
+        </thead>
+        <tbody id="machoFoodRows"></tbody>
+      </table>
+      <div class="total-box">TOTAL: <span id="totalMacho">0</span></div>
+    </div>
+  </div>
+
+  <!-- <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <thead id="headRows"></thead>
+        </tr>
+      </thead>
+
+      <tbody id="bodyRows"></tbody>
+    </table>
+  </div>-->
+
+  <div class="actions-select">
+    <!-- NUEVOS COMBOS -->
+    <div class="combo-selects">
+      <div class="select-wrapper">
+        <label for="capataz">NOMBRE DEL CAPATAZ</label>
+        <select id="capataz">
+          <option value="">Seleccione Capataz</option>
+        </select>
+      </div>
+
+      <div class="select-wrapper">
+        <label for="supervisor">NOMBRE DEL SUPERVISOR</label>
+        <select id="supervisor">
+          <option value="">Seleccione Supervisor</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <!--<button class="btn save" onclick="guardarContextoYNavegar('huevos.html',3)">
+      <i class="fa-solid fa-arrow-left"></i>
+    </button>-->
+    <button class="btn save disabled" id="btnSiguiente" onclick="irASiguiente('causas-mortalidad.html',5)">
+      <i class="fas fa-arrow-right"></i>
+    </button>
+    <button class="btn save" onclick="guardarYActivarSiguiente()">
+      <i class="fa-solid fa-floppy-disk"></i>
+    </button>
+    <button class="btn cancel" onclick="window.location.href='menu.html'">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div class="progress-bar">
+      <span class="step" data-step="1" id="step-1">1</span>
+      <span class="step" data-step="2" id="step-2">2</span>
+      <span class="step" data-step="3" id="step-3">3</span>
+      <span class="step" data-step="4" id="step-4">4</span>
+      <span class="step" data-step="5" id="step-5">5</span>
+      <span class="step" data-step="6" id="step-6">6</span>
+      <span class="step" data-step="7" id="step-7">7</span>
+    </div>
+  </div>
+
+  <p id="fechaHora"></p>
+
+  <script>
+    /* =========================
+ CONTROL DE GUARDADO
+========================= */
+    let pesosGuardados = false;
+    /* =========================
+ GALPONES (PESO CORPORAL)
+========================= */
+    //let galponesData = [];
+
+    /* =========================
+ DIBUJAR TABLA PESO
+========================= */
+    /*const filas = ["PESO", "UNIFORMIDAD"];
+
+  function drawRowsPeso(containerId, galpones) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    let html = "";
+
+    filas.forEach((fila, fIndex) => {
+      html += `<tr><td colspan="${galpones.length + 1
+        }" style="font-weight:800">${fila}</td></tr>`;
+
+      // HEMBRA
+      html += `<tr><td>Hembra</td>`;
+      galpones.forEach((g, col) => {
+        html += `
+      <td>
+        <input type="number"
+          ${fila === "UNIFORMIDAD" ? 'step="0.01"' : ""}
+          class="hembra ${fila === "UNIFORMIDAD" ? "uniform" : ""}"
+          data-fila="${fIndex}"
+          data-col="${col}"
+          data-galpon="${g.cod_galp}">
+      </td>`;
+      });
+      html += `</tr>`;
+
+      // MACHO
+      html += `<tr><td>Macho</td>`;
+      galpones.forEach((g, col) => {
+        html += `
+      <td>
+        <input type="number"
+          ${fila === "UNIFORMIDAD" ? 'step="0.01"' : ""}
+          class="macho ${fila === "UNIFORMIDAD" ? "uniform" : ""}"
+          data-fila="${fIndex}"
+          data-col="${col}"
+          data-galpon="${g.cod_galp}">
+      </td>`;
+      });
+      html += `</tr>`;
+    });
+
+    container.innerHTML = html;
+  }
+  function drawHeadPeso(galpones) {
+    const thead = document.getElementById("headRows");
+    if (!thead) return;
+
+    let html = `<tr><th>FILA</th>`;
+
+    galpones.forEach((g) => {
+      html += `<th>${g.cod_galp}</th>`;
+    });
+
+    html += `</tr>`;
+    thead.innerHTML = html;
+  }*/
+    function drawRows(containerId, galpones) {
+      let html = "";
+
+      galpones.forEach((g, i) => {
+        html += `
+      <tr>
+        <td>${g.cod_galp}</td>
+        <td>
+          <input type="number" class="pesos" data-row="${containerId}-${i}">
+        </td>
+        <td>
+          <div class="input-percent">
+            <input type="number" class="uniformidad" data-row="${containerId}-${i} placeholder="0.0"">
+            <span>%</span>
+          </div>
+        </td>
+      </tr>`;
+      });
+
+      const container = document.getElementById(containerId);
+      container.innerHTML = html;
+
+      container
+        .querySelectorAll(".pesos")
+        .forEach((input) => input.addEventListener("input", calcularTotales));
+    }
+    /* =========================
+ TOTALES
+========================= */
+    function calcularTotales() {
+      let totalH = 0;
+      let totalM = 0;
+
+      document
+        .querySelectorAll("#hembraFoodRows .codigo")
+        .forEach((i) => (totalH += Number(i.value || 0)));
+      document
+        .querySelectorAll("#machoFoodRows .codigo")
+        .forEach((i) => (totalM += Number(i.value || 0)));
+
+      document.getElementById("totalHembra").innerText = totalH;
+      document.getElementById("totalMacho").innerText = totalM;
+      document.getElementById("totalGeneral").innerText = totalH + totalM;
+    }
+    /* =========================
+ FECHA / HORA
+========================= */
+    /*document.getElementById("fecha").value = new Date()
+    .toISOString()
+    .slice(0, 10);
+
+  function actualizarFechaHora() {
+    const now = new Date();
+    fechaHora.innerText = `Ingreso: ${now.toLocaleDateString(
+      "es-PE"
+    )} | Hora: ${now.toLocaleTimeString("es-PE")}`;
+  }
+  actualizarFechaHora();
+  setInterval(actualizarFechaHora, 1000);*/
+    function actualizarFechaHora() {
+      const now = new Date();
+      document.getElementById(
+        "fechaHora"
+      ).innerText = `Ingreso: ${now.toLocaleDateString(
+        "es-PE"
+      )} | Hora: ${now.toLocaleTimeString("es-PE")}`;
+    }
+
+    /* =========================
+BLOQUEAR CONTEXTO
+========================= */
+    function bloquearContexto() {
+      ["granja", "lote", "linea", "capataz", "supervisor"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+      });
+    }
+
+    /* =========================
+CAMBIO DE PAGINA
+========================= */
+    function nextStep(url, step) {
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+
+    /* =========================
+ BOTÓN GUARDAR
+========================= */
+    function obtenerRegistrosPesos() {
+      const log_usua = sessionStorage.getItem("log_usua");
+      if (!log_usua) {
+        alert("Sesión expirada");
+        return [];
+      }
+      const fec_tran = fecha.value;
+      const num_lote = lote.value;
+      const cod_gran = granja.value;
+
+      const galponMap = {};
+
+      // HEMBRAS
+      document.querySelectorAll("#hembraFoodRows tr").forEach((tr) => {
+        const cod_galp = tr.children[0].innerHTML.trim();
+        const hem_peso = Number(tr.querySelector(".pesos").value) || 0;
+        const hem_unif = Number(tr.querySelector(".uniformidad").value) || 0;
+
+        galponMap[cod_galp] = {
+          fec_tran,
+          num_lote,
+          cod_gran,
+          cod_galp,
+          hem_peso,
+          hem_unif,
+          mac_peso: 0,
+          mac_unif: 0,
+          log_usua,
+        };
+      });
+
+      // MACHOS
+      document.querySelectorAll("#machoFoodRows tr").forEach((tr) => {
+        const cod_galp = tr.children[0].innerHTML.trim();
+        const mac_peso = Number(tr.querySelector(".pesos").value) || 0;
+        const mac_unif = Number(tr.querySelector(".uniformidad").value) || 0;
+
+        if (!galponMap[cod_galp]) {
+          galponMap[cod_galp] = {
+            fec_tran,
+            num_lote,
+            cod_gran,
+            cod_galp,
+            hem_peso: 0,
+            hem_unif: 0,
+            mac_peso,
+            mac_unif,
+            log_usua,
+          };
+        } else {
+          galponMap[cod_galp].mac_peso = mac_peso;
+          galponMap[cod_galp].mac_unif = mac_unif;
+        }
+      });
+
+      return Object.values(galponMap);
+    }
+
+    /* =========================
+   BOTÓN GUARDAR + ACTIVAR
+========================= */
+    /*function guardarYActivarSiguiente() {
+    guardarContextoProduccion();
+    guardarpesoscoportales();
+    pesosGuardados = true;
+
+    drawRowsPeso("bodyRows", []);
+    ocultarFilasPeso()
+
+    document.querySelectorAll(
+      "#tPesoHembra, #tPesoMacho, #tUniformH, #tUniformM, #tPesoTotal"
+    ).forEach(el => el.innerHTML = "0")
+
+    const btn = document.getElementById("btnSiguiente");
+    btn.classList.remove("disabled");
+    btn.classList.add("active");
+
+    alert("Pesos corporales guardados correctamente ✔");
+  }
+  function irASiguiente(url, step) {
+    if (!pesosGuardados) {
+      alert("Debe guardar los pesos corporales antes de continuar ⚠️");
+      return;
+    }
+    guardarContextoYNavegar(url, step);
+  }*/
+
+    async function guardarYActivarSiguiente() {
+      guardarContextoProduccion();
+      const registros = obtenerRegistrosPesos();
+
+      if (!registros.length) {
+        alert("No hay registros de Pesos para guardar");
+        return;
+      }
+      try {
+        const res = await fetch("/api/pesoscorporales/pesoscorporales", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ registros }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          alert("❌ Error al guardar pesos");
+          console.error("Error backend:", data);
+          return;
+        }
+        pesosGuardados = true;
+        drawRows("hembraFoodRows", []);
+        drawRows("machoFoodRows", []);
+        document.getElementById("btnSiguiente").classList.remove("disabled");
+        document.getElementById("btnSiguiente").classList.add("active");
+        alert("✅ Pesos guardados correctamente");
+      } catch (err) {
+        console.error("❌ Error FETCH:", err);
+        alert("Error de conexión con el servidor");
+      }
+    }
+    /* =========================
+IR A LA SIGUIENTE PAGINA
+========================= */
+    function irASiguiente(url, step) {
+      if (!pesosGuardados) {
+        alert("Debe guardar los pesos corporales antes de continuar ⚠️");
+        return;
+      }
+      guardarContextoYNavegar(url, step);
+    }
+    /* =========================
+ CONTEXTO PRODUCCIÓN
+========================= */
+    /*function guardarContextoProduccion() {
+    localStorage.setItem(
+      "contextoProduccion",
+      JSON.stringify({
+        granja: granja.value,
+        lote: lote.value,
+        edadSemana: edadSemana.value,
+        linea: linea.value,
+        fecha: fecha.value,
+        capataz: capataz.value,
+        supervisor: supervisor.value,
+      })
+    );
+  }*/
+    function guardarContextoProduccion() {
+      const contexto = {
+        granja: granja.value,
+        lote: lote.value,
+        linea: linea.value,
+        fecha: fecha.value,
+        edadSemana: edadSemana.value,
+        capataz: capataz.value,
+        supervisor: supervisor.value,
+      };
+
+      localStorage.setItem("contextoProduccion", JSON.stringify(contexto));
+    }
+
+    /* =========================
+GUARDAR CONTEXTO Y NAVEGAR
+========================= */
+    function guardarContextoYNavegar(url, step) {
+      guardarContextoProduccion();
+      localStorage.setItem("currentStep", step);
+      window.location.href = url;
+    }
+
+    /* =========================
+GUARDAR PESOS
+========================= */
+    /*function guardarpesoscoportales() {
+    const data = {
+      pesos: [],
+      fecha: fecha.value,
+      granja: granja.value,
+      lote: lote.value,
+      linea: linea.value,
+      capataz: capataz.value,
+      supervisor: supervisor.value,
+    };
+
+    document.querySelectorAll("#bodyRows tr").forEach((tr) => {
+      const inputs = tr.querySelectorAll("input");
+      if (inputs.length > 0) {
+        data.pesos.push([...inputs].map((i) => i.value));
+      }
+    });
+
+    localStorage.setItem("pesoPaso4", JSON.stringify(data));
+  }*/
+
+    function guardarpesoscoportales() {
+      const causas = [];
+
+      document.querySelectorAll("#hembraFoodRows tr").forEach((tr) => {
+        causas.push({
+          sexo: "H",
+          galpon: tr.children[0].innerHTML,
+          observacion: Number(tr.querySelector(".pesos").value) || 0,
+        });
+      });
+
+      document.querySelectorAll("#hembraFoodRows tr").forEach((tr) => {
+        causas.push({
+          sexo: "H",
+          galpon: tr.children[0].innerHTML,
+          observacion: Number(tr.querySelector(".uniformidad").value) || 0,
+        });
+      });
+
+      document.querySelectorAll("#machoFoodRows tr").forEach((tr) => {
+        causas.push({
+          sexo: "M",
+          galpon: tr.children[0].innerHTML,
+          observacion: Number(tr.querySelector(".pesos").value) || 0,
+        });
+      });
+      document.querySelectorAll("#machoFoodRows tr").forEach((tr) => {
+        causas.push({
+          sexo: "M",
+          galpon: tr.children[0].innerHTML,
+          observacion: Number(tr.querySelector(".uniformidad").value) || 0,
+        });
+      });
+
+      localStorage.setItem("observacion", JSON.stringify(causas));
+    }
+
+    /* =========================
+     CONTEXTO PRODUCCIÓN
+  ========================= */
+    async function cargarContextoProduccion() {
+      const raw = localStorage.getItem("contextoProduccion");
+      if (!raw) return;
+
+      const ctx = JSON.parse(raw);
+
+      fecha.value = ctx.fecha || "";
+      edadSemana.value = ctx.edadSemana || "";
+
+      await cargarGranjas();
+      if (ctx.granja) {
+        granja.value = ctx.granja;
+        await cargarLotes(ctx.granja);
+        await cargarGalpones(ctx.granja);
+      }
+
+      if (ctx.lote) {
+        lote.value = ctx.lote;
+        await cargarLineas(ctx.lote);
+        await CalcularEdad();
+      }
+
+      if (ctx.linea) linea.value = ctx.linea;
+
+      await cargarCapataz();
+      if (ctx.capataz) {
+        filtrarCapatazPorGranja();
+        capataz.value = ctx.capataz;
+      }
+
+      await cargarSupervisor();
+      if (ctx.supervisor) supervisor.value = ctx.supervisor;
+
+      bloquearContexto();
+    }
+
+    /* =========================
+ PROGRESS BAR
+========================= */
+    /*function updateProgressBar(step) {
+    document.querySelectorAll(".step").forEach(el => {
+      el.classList.remove("active", "disabled");
+      const n = Number(el.textContent);
+      if (n < step) el.classList.add("disabled");
+      else if (n === step) el.classList.add("active");
+    });
+  }
+
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    // Forzar step 1 al entrar desde el menú
+    const step = 4;
+    localStorage.setItem("currentStep", step);
+    updateProgressBar(step);
+
+    // Resto de tu inicialización
+    await cargarGranjas();
+    await cargarCapataz();
+    await cargarSupervisor();
+    await cargarContextoProduccion();
+  });*/
+
+    function updateProgressBar(step) {
+      document.querySelectorAll(".step").forEach((el) => {
+        el.classList.remove("active", "disabled");
+        const n = Number(el.textContent);
+        if (n < step) el.classList.add("disabled");
+        else if (n === step) el.classList.add("active");
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      const step = 4;
+      localStorage.setItem("currentStep", step);
+      updateProgressBar(step);
+
+      await cargarGranjas();
+      await cargarCapataz();
+      await cargarSupervisor();
+      await cargarContextoProduccion();
+    });
+
+    /* =========================
+   API SELECTS
+========================= */
+    async function cargarGranjas() {
+      const r = await fetch("/api/granjas/granjas");
+      const d = await r.json();
+      granja.innerHTML = "<option value=''>Seleccionar granja</option>";
+      if (d.ok)
+        d.data.forEach(
+          (g) =>
+            (granja.innerHTML += `<option value="${g.cod_gran}">${g.des_gran}</option>`)
+        );
+    }
+
+    async function cargarLotes(cod) {
+      if (!cod) return;
+      const r = await fetch(`/api/lotes/lotes/${cod}`);
+      const d = await r.json();
+      lote.innerHTML = "<option value=''>Seleccionar lote</option>";
+      if (d.ok)
+        d.data.forEach(
+          (l) =>
+            (lote.innerHTML += `<option value="${l.num_lote}">${l.num_lote}</option>`)
+        );
+    }
+
+    async function cargarLineas(num) {
+      if (!num) return;
+      const r = await fetch(`/api/linea/linea/${num}`);
+      const d = await r.json();
+      linea.innerHTML = "<option value=''>Seleccionar línea</option>";
+      if (d.ok)
+        d.data.forEach(
+          (l) =>
+            (linea.innerHTML += `<option value="${l.cod_line}">${l.des_line}</option>`)
+        );
+    }
+
+    async function CalcularEdad() {
+      if (!lote.value) return;
+      const r = await fetch(`/api/edad/${lote.value}`);
+      const d = await r.json();
+      edadSemana.value = d.ok ? d.data[0]?.edad_sem || 0 : 0;
+    }
+
+    /* =========================
+ CAPATAZ / SUPERVISOR
+========================= */
+    let capatazData = [];
+
+    async function cargarCapataz() {
+      const r = await fetch("/api/capataz/capataz");
+      const d = await r.json();
+      if (d.ok) capatazData = d.data;
+    }
+
+    function filtrarCapatazPorGranja() {
+      capataz.innerHTML = "<option value=''>Seleccione Capataz</option>";
+      const txt = granja.options[granja.selectedIndex]?.text || "";
+      const ind = txt.startsWith("M")
+        ? "L"
+        : txt.startsWith("P")
+          ? "R"
+          : null;
+      if (!ind) return;
+
+      capatazData
+        .filter((c) => c.ind_granja === ind)
+        .forEach(
+          (c) =>
+            (capataz.innerHTML += `<option value="${c.cod_trab}">${c.nombre_completo}</option>`)
+        );
+    }
+
+    async function cargarSupervisor() {
+      const r = await fetch("/api/supervisor/supervisor");
+      const d = await r.json();
+      supervisor.innerHTML =
+        "<option value=''>Seleccionar Supervisor</option>";
+      if (d.ok)
+        d.data.forEach(
+          (s) =>
+            (supervisor.innerHTML += `<option value="${s.log_usua}">${s.nombre_completo}</option>`)
+        );
+    }
+
+    /* =========================
+CARGAR GALPONES DESDE API
+========================= */
+    /*async function cargarGalpones(cod) {
+    if (!cod) return;
+
+    try {
+      const r = await fetch(`/api/galpon/galpon/${cod}`);
+      const d = await r.json();
+
+      galponesData = d.data || [];
+      drawHeadPeso(galponesData);
+      drawRowsPeso("bodyRows", galponesData);
+    } catch (err) {
+      console.error("Error cargando galpones:", err);
+    }
+  }*/
+    async function cargarGalpones(cod_gran) {
+      if (!cod_gran) return;
+      const r = await fetch(`/api/galpon/galpon/${cod_gran}`);
+      const d = await r.json();
+
+      drawRows("hembraFoodRows", d.data || []);
+      drawRows("machoFoodRows", d.data || []);
+    }
+
+    /* =========================
+OCULTAR FILAS DE PESO
+========================= */
+    /*function ocultarFilasPeso() {
+    const container = document.getElementById("bodyRows");
+    if (!container) return;
+
+    container.querySelectorAll("tr").forEach(tr => {
+      tr.style.display = "none";
+    });
+  }*/
+
+    /* =========================
+ RECUPERAR DATOS
+========================= */
+    /*function cargarPesos() {
+    const raw = localStorage.getItem("pesoPaso4");
+    if (!raw) return;
+
+    const data = JSON.parse(raw);
+
+    fecha.value = data.fecha || "";
+    granja.value = data.granja || "";
+    lote.value = data.lote || "";
+    linea.value = data.linea || "";
+    capataz.value = data.capataz || "";
+    supervisor.value = data.supervisor || "";
+
+    document.querySelectorAll("#bodyRows tr").forEach((tr, i) => {
+      tr.querySelectorAll("input").forEach((input, j) => {
+        input.value = data.pesos?.[i]?.[j] ?? "";
+      });
+    });
+
+    document.getElementById("btnSiguiente")?.classList.remove("disabled");
+  }*/
+
+  function sanitizeNumeric(value, precision = 2) {
+  let num = parseFloat(value);
+  if (isNaN(num)) return 0;
+  // Redondear al número de decimales permitidos
+  return parseFloat(num.toFixed(precision));
+}
+
+    /* =========================
+ EVENTOS
+========================= */
+    document.querySelectorAll(".uniformidad").forEach(input => {
+      input.addEventListener("input", function (e) {
+        this.value = this.value.replace(/[^0-9.]/g, '');
+
+        const parts = this.value.split('.');
+        if (parts.length > 2) {
+          this.value = parts[0] + '.' + parts[1];
+        }
+      });
+    });
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      actualizarFechaHora();
+      setInterval(actualizarFechaHora, 1000);
+
+      document.getElementById("fecha").value = new Date()
+        .toISOString()
+        .slice(0, 10);
+
+      const STEP = 4;
+      localStorage.setItem("currentStep", STEP);
+      updateProgressBar(STEP);
+
+      await cargarContextoProduccion();
+      bloquearContexto();
+    });
+  </script>
+</body>
+
+</html>
+
+<style>
+  .input-percent {
+    display: flex;
+    align-items: center;
+  }
+
+  .input-percent input {
+    width: 60px;
+    text-align: right;
+  }
+
+  .input-percent span {
+    margin-left: 4px;
+  }
+
+  :root {
+    --bg: linear-gradient(135deg, #5a2bea, #ff7a33);
+    --card-bg: #ffffff;
+    --accent: #5a2bea;
+    --accent2: #ff7a33;
+    --text: #111827;
+    --muted: #6b7280;
+    --radius: 18px;
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    --font: "Inter", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  .header-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 10px;
+  }
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+    text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .total-general-container {
+    background: rgba(255, 255, 255, 0.2);
+    color: black;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 750;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  }
+
+  .total-general-container i {
+    font-size: 1.2rem;
+    color: #ffeb3b;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  #fechaHora {
+    color: #fff;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  /* CONTROLES SUPERIORES */
+  .top-controls {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 24px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 3px 3px 12px rgba(255, 255, 255, 0.25);
+  }
+
+  .top-controls div label {
+    font-size: 0.7rem;
+    width: 80%;
+    font-weight: 700;
+    color: #111;
+    display: block;
+    margin-bottom: 5px;
+    text-align: center;
+  }
+
+  .top-controls div input,
+  .top-controls div select {
+    width: 80%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    text-align: center;
+    transition: 0.25s;
+  }
+
+  .top-controls div input:focus,
+  .top-controls div select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 2px rgba(255, 122, 51, 0.25);
+  }
+
+  /* GRID DE TARJETAS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  /* TARJETAS */
+  .card {
+    padding: 20px;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18),
+      0 0 20px rgba(255, 255, 255, 0.25);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+
+  .card h2 {
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: black;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* TABLAS */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+    overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  th,
+  td {
+    padding: 10px;
+    text-align: center;
+    font-family: "Calibri", sans-serif;
+    font-size: 12px;
+  }
+
+  th {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  tbody tr {
+    background: #ffffff;
+    transition: all 0.25s ease-in-out;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  td {
+    color: var(--text);
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  tfoot td {
+    font-weight: 700;
+    background: var(--accent);
+    color: white;
+  }
+
+  td input {
+    width: 100%;
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    text-align: center;
+    transition: all 0.25s;
+  }
+
+  td input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(90, 43, 234, 0.15);
+  }
+
+  /*quitar los spinners*/
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* BOTONES */
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+  }
+
+  .btn.save {
+    background: var(--accent);
+    color: white;
+    text-align: center;
+  }
+
+  .btn.save:hover {
+    background: var(--accent2);
+  }
+
+  .btn.cancel {
+    background: red;
+    color: white;
+  }
+
+  .btn.cancel:hover {
+    background: var(--accent2);
+  }
+
+  /* BARRA DE PROGRESO */
+  .progress-bar {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 8px 12px;
+    border-radius: 30px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    flex-wrap: wrap;
+  }
+
+  .step {
+    padding: 6px 12px;
+    background-color: #fff;
+    color: #333;
+    font-weight: 700;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    opacity: 0.7;
+  }
+
+  .step.active {
+    background-color: #ff7a33;
+    color: #fff;
+    opacity: 1;
+  }
+
+  .step:hover {
+    background-color: #ff7a33;
+    color: #fff;
+  }
+
+  .step.disabled {
+    background-color: #e5e7eb;
+    color: #ccc;
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* CONTENEDOR DE COMBOS */
+  .actions-select {
+    width: 100%;
+    max-width: 1200px;
+    padding: 15px 0;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .combo-selects {
+    display: flex;
+    width: 100%;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .select-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .actions-select .select-wrapper label {
+    font-weight: 600;
+    font-size: 0.7rem;
+    margin-bottom: 5px;
+    color: white;
+  }
+
+  .actions-select .select-wrapper select {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    width: 100%;
+    transition: 0.25s;
+  }
+
+  .actions-select .select-wrapper select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(255, 122, 51, 0.25);
+  }
+
+  td select {
+    width: 90%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-align: center;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    background: rgba(255, 255, 255, 0.9);
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D'12'%20height%3D'8'%20viewBox%3D'0%200%2012%208'%20xmlns%3D'http://www.w3.org/2000/svg'%3E%3Cpath%20d%3D'M6%208L0%200h12L6%208z'%20fill%3D'%236b7280'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px 8px;
+    transition: all 0.25s;
+    cursor: pointer;
+  }
+
+  .total-box {
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-align: right;
+    font-family: "Calibri";
+    background-color: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-top: 5px;
+  }
+
+  /* MEDIA QUERIES PARA RESPONSIVE TOTAL */
+  @media (max-width: 1200px) {
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      padding: 15px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      padding: 10px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+
+    .top-controls {
+      grid-template-columns: 1fr;
+      padding: 10px;
+    }
+
+    td input {
+      padding: 4px;
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      bottom: 10px;
+      right: 10px;
+      padding: 6px 8px;
+      gap: 8px;
+    }
+
+    .step {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+  }
+
+  i {
+    margin-right: 6px;
+  }
+
+  .btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>
+
+<!--<style>
+  :root {
+    --bg: linear-gradient(135deg, #5a2bea, #ff7a33);
+    --card-bg: #ffffff;
+    --accent: #5a2bea;
+    --accent2: #ff7a33;
+    --text: #111827;
+    --muted: #6b7280;
+    --radius: 18px;
+    --shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    --font: "Inter", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  .header-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 10px;
+  }
+
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+    text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #fechaHora {
+    color: #fff;
+    font-weight: 500;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  /* CONTROLES SUPERIORES */
+  .top-controls {
+    width: 100%;
+    max-width: 1400px;
+    margin-bottom: 20px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 3px 3px 12px rgba(255, 255, 255, 0.25);
+  }
+
+  .top-controls div label {
+    font-size: 0.7rem;
+    width: 80%;
+    font-weight: 700;
+    color: #111;
+    display: block;
+    margin-bottom: 5px;
+    text-align: center;
+  }
+
+  .top-controls div input,
+  .top-controls div select {
+    width: 80%;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    text-align: center;
+    transition: 0.25s;
+  }
+
+  .top-controls div input:focus,
+  .top-controls div select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 2px rgba(255, 122, 51, 0.25);
+  }
+
+  /* GRID DE TARJETAS */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  /* CARD */
+  .card {
+    padding: 20px;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18),
+      0 0 20px rgba(255, 255, 255, 0.25);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+
+  .card h2 {
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: black;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+    overflow: hidden;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  th,
+  td {
+    padding: 10px;
+    text-align: center;
+    font-family: "Calibri", sans-serif;
+    font-size: 12px;
+  }
+
+  th {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  tbody tr {
+    background: #ffffff;
+    transition: all 0.25s ease-in-out;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f9fafb;
+  }
+
+  td {
+    color: var(--text);
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  tfoot td {
+    font-weight: 700;
+    background: var(--accent);
+    color: white;
+  }
+
+  td input {
+    width: 100%;
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    text-align: center;
+    transition: all 0.25s;
+  }
+
+  td input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(90, 43, 234, 0.15);
+  }
+
+  /*quitar los spinners*/
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  td input[type="number"]::-webkit-inner-spin-button,
+  td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* INPUT UNIFORMIDAD % */
+  .uniform-input {
+    position: relative;
+  }
+
+  .uniform-input input {
+    padding-right: 20px;
+  }
+
+  .uniform-input:after {
+    content: "%";
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    font-size: 0.85rem;
+  }
+
+  /* BOTONES */
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+  }
+
+  .btn.save {
+    background: var(--accent);
+    color: white;
+    text-align: center;
+  }
+
+  .btn.save:hover {
+    background: var(--accent2);
+  }
+
+  .btn.cancel {
+    background: red;
+    color: white;
+  }
+
+  .btn.cancel:hover {
+    background: var(--accent2);
+  }
+
+  /* Estilo para la barra de progreso */
+  .progress-bar {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 10px 15px;
+    border-radius: 30px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+  }
+
+  .step {
+    padding: 8px 15px;
+    background-color: #fff;
+    color: #333;
+    font-weight: 700;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    opacity: 0.7;
+  }
+
+  .step.active {
+    background-color: #ff7a33;
+    /* Color de resalte */
+    color: #fff;
+    opacity: 1;
+  }
+
+  .step:hover {
+    background-color: #ff7a33;
+    color: #fff;
+  }
+
+  .step.disabled {
+    background-color: #e5e7eb;
+    color: #ccc;
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* CONTENEDOR DE COMBOS */
+  .actions-select {
+    width: 100%;
+    max-width: 1200px;
+    padding: 15px 0;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .combo-selects {
+    display: flex;
+    width: 100%;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  .actions-select .select-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .actions-select .select-wrapper label {
+    font-weight: 600;
+    font-size: 0.7rem;
+    margin-bottom: 5px;
+    color: white;
+  }
+
+  .actions-select .select-wrapper select {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.7rem;
+    width: 100%;
+    transition: 0.25s;
+  }
+
+  .actions-select .select-wrapper select:focus {
+    outline: none;
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(255, 122, 51, 0.25);
+  }
+
+  .page-wrapper {
+    width: 100%;
+    max-width: 70%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 25px;
+    border-radius: 24px;
+  }
+
+  /* MEDIA QUERIES PARA RESPONSIVE TOTAL */
+  @media (max-width: 1200px) {
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      padding: 15px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .top-controls {
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      padding: 10px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+
+    .top-controls {
+      grid-template-columns: 1fr;
+      padding: 10px;
+    }
+
+    td input {
+      padding: 4px;
+      font-size: 0.8rem;
+    }
+
+    .actions {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      bottom: 10px;
+      right: 10px;
+      padding: 6px 8px;
+      gap: 8px;
+    }
+
+    .step {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+  }
+
+  /* Responsive móvil */
+  @media (max-width: 600px) {
+    .page-wrapper {
+      max-width: 100%;
+      padding: 15px;
+      border-radius: 16px;
+    }
+  }
+
+  i {
+    margin-right: 6px;
+  }
+
+  .btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>-->
